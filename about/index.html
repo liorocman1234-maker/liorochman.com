@@ -29,7 +29,7 @@
    "@type": "AboutPage",
    "@id": "https://liorochman.com/about/#page",
    "url": "https://liorochman.com/about/",
-   "name": "על ליאור רוכמן",
+   "name": "נעים להכיר, אני ליאור",
    "inLanguage": "he",
    "dateModified": "2026-12-01T21:00:00+02:00",
    "mainEntity": {
@@ -64,34 +64,26 @@
    "mainEntity": [
     {
      "@type": "Question",
-     "name": "מה ליאור רוכמן עושה?",
+     "name": "מה אני עושה?",
      "acceptedAnswer": {
       "@type": "Answer",
-      "text": "ליאור רוכמן הוא מאמן מנטלי לזוגיות. הוא מלווה נשים שמתקדמות בחיים ונתקעות בזוגיות, ומעביר הרצאות וסדנאות למרכזים קהילתיים ולחברות."
+      "text": "אני מאמן מנטלי לזוגיות. אני מלווה נשים שמתקדמות בחיים ונתקעות בזוגיות, ומעביר הרצאות וסדנאות למרכזים קהילתיים ולחברות."
      }
     },
     {
      "@type": "Question",
-     "name": "איפה ליאור רוכמן הוכשר?",
+     "name": "איפה הוכשרתי?",
      "acceptedAnswer": {
       "@type": "Answer",
-      "text": "הוא הוכשר כמאמן מנטלי אצל איתן עזריה, ומאז ליווה מאות מתאמנים ומתאמנות."
+      "text": "הוכשרתי כמאמן מנטלי אצל איתן עזריה, ומאז ליוויתי מאות מתאמנים ומתאמנות."
      }
     },
     {
      "@type": "Question",
-     "name": "מה הרקע של ליאור רוכמן?",
+     "name": "איך מתחילים לעבוד איתי?",
      "acceptedAnswer": {
       "@type": "Answer",
-      "text": "הוא שירת חמש שנים כקצין בהנדסה קרבית, ובתפקיד האחרון היה מ\"פ. הוא עבר בעצמו מערכות יחסים רעילות, והשינוי התחיל כשהבין את דפוסי ההתנהגות שלו ואת האמונות שמנהלות אותם."
-     }
-    },
-    {
-     "@type": "Question",
-     "name": "איך מתחילים לעבוד עם ליאור?",
-     "acceptedAnswer": {
-      "@type": "Answer",
-      "text": "מתחילים בשאלון של 2 דקות שמראה את הרגע שחוזר בכל פעם שהקשר מתחיל להיות רציני. משם אפשר לקבוע שיחה אישית של 45 דקות בזום, בחינם."
+      "text": "מתחילים בשאלון של 2 דקות שמראה את הרגע שחוזר אצלך בכל פעם שהקשר מתחיל להיות רציני. משם אפשר לקבוע שיחה אישית של 45 דקות בזום, בחינם."
      }
     }
    ]
@@ -172,6 +164,23 @@ article mark{background:linear-gradient(transparent 55%,rgba(226,195,116,.55) 55
 .related a:hover{color:var(--light-deep)}
 footer{background:var(--ink);color:#C9CEDA;font-size:15px;padding-block:26px;text-align:center}
 footer a{color:#fff}
+.menu{list-style:none;margin:0;padding:0;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.menu a{display:inline-block;padding:7px 14px;border-radius:999px;font-size:15px;font-weight:700;text-decoration:none;color:#E9ECF2;border:1px solid rgba(255,255,255,.18)}
+.menu a:hover,.menu a:focus-visible,.menu a[aria-current]{border-color:var(--light);color:var(--light)}
+@media (max-width:640px){.topbar{flex-wrap:wrap;gap:12px}.menu{width:100%;justify-content:flex-start;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.menu::-webkit-scrollbar{display:none}.menu a{white-space:nowrap;font-size:14px;padding:7px 12px}}
+.cards{display:grid;grid-template-columns:1fr;gap:14px;margin-block:18px 8px}
+@media (min-width:700px){.cards{grid-template-columns:1fr 1fr}}
+.card{display:flex;flex-direction:column;gap:8px;background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:20px 18px;text-decoration:none;color:var(--ink);transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}
+.card:hover,.card:focus-visible{transform:translateY(-3px);box-shadow:0 14px 30px rgba(23,31,53,.10);border-color:var(--light)}
+.card .k{font-size:13px;font-weight:700;letter-spacing:.05em;color:var(--light-deep)}
+.card .t{font-family:var(--display);font-weight:900;font-size:20px;line-height:1.25}
+.card .d{color:var(--mute);font-size:16px;line-height:1.6;flex:1}
+.card .g{font-weight:700;font-size:15px}
+.story p{font-size:20px}
+.story .pull{font-family:var(--display);font-weight:900;font-size:clamp(24px,3.4vw,30px);line-height:1.3;margin-block:28px;color:var(--ink)}
+.story .pull mark{background:linear-gradient(transparent 55%,rgba(226,195,116,.6) 55%)}
+.life{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;padding:0;list-style:none}
+.life li{background:var(--mist);border-radius:999px;padding:6px 14px;font-size:16px}
 </style>
 </head>
 <body>
@@ -179,30 +188,45 @@ footer a{color:#fff}
     <div class="wrap">
         <nav class="topbar" aria-label="ניווט ראשי">
             <a href="https://liorochman.com/" aria-label="ליאור רוכמן, דף הבית"><img src="/assets/logo-dark.png" width="360" height="260" alt="ליאור רוכמן, אימון מנטלי"></a>
-            <a class="link" href="https://liorochman.com/guide/">כל המדריכים</a>
+            <ul class="menu">
+                <li><a href="/guide/">מדריכים</a></li>
+                <li><a href="/podcast/">הפודקאסט</a></li>
+                <li><a href="/lectures/community-centers/">לארגונים</a></li>
+                <li><a href="/about/" aria-current="page">עליי</a></li>
+            </ul>
         </nav>
         <div class="head">
             <p class="crumb"><a href="https://liorochman.com/">ליאור רוכמן</a> · עליי</p>
-            <h1>מי זה ליאור רוכמן?</h1>
-            <p class="answer">ליאור רוכמן הוא מאמן מנטלי לזוגיות. הוא מלווה נשים שמתקדמות בחיים ונתקעות בזוגיות, ועוזר להן למצוא את הרגע שחוזר בכל פעם שהקשר מתחיל להיות רציני ואת האמונה שמנהלת אותו. קצין לשעבר, נשוי ללהב, ומגיש איתה את הפודקאסט &quot;מדליקים את האור&quot;.</p>
+            <h1>נעים להכיר, אני ליאור</h1>
+            <p class="answer">אני ליאור, מאמן מנטלי לזוגיות. הייתי מצטיין שבעיקר התרחק מעצמו, עד שיצאתי למסע להבין מי אני באמת. היום אני מלווה נשים שמתקדמות בחיים ונתקעות בזוגיות, ועוזר להן למצוא את הרגע שחוזר אצלן ואת האמונה שמנהלת אותו.</p>
             <p class="byline">ליאור רוכמן, מאמן מנטלי לזוגיות · עודכן 1 בדצמבר 2026</p>
         </div>
     </div>
 </header>
 <main>
     <article class="wrap">
-        <h2>מי אני</h2>
-        <p>הייתי מצטיין. <mark>לא הייתי הבן זוג שרציתי להיות.</mark></p>
-        <p>שירתי חמש שנים כקצין בהנדסה קרבית, ובתפקיד האחרון הייתי מ"פ. ידעתי להוביל אנשים ולעמוד ביעדים. בזוגיות זה נראה אחרת לגמרי.</p>
-        <p>עברתי בעצמי מערכות יחסים רעילות, והיו רגעים שכמעט איבדתי תקווה. השינוי התחיל כשהבנתי את דפוסי ההתנהגות שלי, ואת האמונות שמנהלות אותם.</p>
-        <p>היום אני נשוי ללהב, ומלווה אנשים באותה דרך: עבודת עומק יחד עם פעולה בשטח, מהיום הראשון. הוכשרתי כמאמן מנטלי אצל איתן עזריה, ועד היום ליוויתי מאות מתאמנים ומתאמנות.</p>
-        <h2>במה אני עוזר</h2>
-        <ul>
-            <li><a href="https://blindspot.liorochman.com/?utm_source=site&amp;utm_campaign=about">שאלון של 2 דקות</a> שמראה את הרגע שחוזר אצלך בכל פעם שהקשר מתחיל להיות רציני.</li>
-            <li><a href="/call/">שיחה אישית</a>: 45 דקות בזום, בחינם.</li>
-            <li><a href="/lectures/community-centers/">הרצאות וסדנאות למרכזים קהילתיים</a> ו<a href="/lectures/hitech/">לעובדים בחברות</a>.</li>
-            <li><a href="/podcast/">הפודקאסט "מדליקים את האור"</a>, שאני מגיש עם להב.</li>
-            <li><a href="/guide/">מדריכים</a> על הרגעים שבהם קשרים נתקעים.</li>
+        <div class="story">
+        <h2>הסיפור שלי</h2>
+        <p>התחלתי את קורס המאמנים שבוע אחרי שהשתחררתי מהקבע. מלא מוטיבציה, מלא רצון להשפיע על אנשים, ובטוח שהבנתי את החיים. הרגשתי בלתי מנוצח עם היכולת המטורפת שלי לעבוד קשה.</p>
+        <p>מהר מאוד גיליתי שמדובר בתדמית. היה לי יותר חשוב להיראות טוב, שיחשבו עליי דברים טובים, מאשר להרגיש טוב.</p>
+        <p class="pull">חשבתי שאני מצטיין. <mark>האמת היא שבעיקר התרחקתי מעצמי.</mark></p>
+        <p>גם הדרך שלי כמאמן התחילה משם: מתדמית, מרצון להיות מישהו שאני לא. ושם חטפתי כאפה של החיים. כי מאחורי המסכה אני אדם רגיש, איש של רוח. הבנתי שלא אהבתי ולא קיבלתי את מי שאני באמת, אז שיחקתי דמות של מישהו אחר.</p>
+        <h2>המסע</h2>
+        <p>יצאתי למסע להבין מי אני, ולהביא את זה החוצה בלי להתנצל, בלי לפחד ובלי להוכיח.</p>
+        <p>התחלתי לעבוד עם נשים על זוגיות. שחררתי את המקום ההישגי, והתחלתי לפנות מקום לאמת שלי. הסכמתי לפתוח פצעים מהעבר, להפסיק להכחיש ולהפסיק לשחק כאילו הכל בסדר. עמדתי מול טראומה שחזרה פעמיים בחיי: האנשים הכי יקרים לי התמודדו עם דיכאון קליני, ואני הרגשתי חסר אונים.</p>
+        <p class="pull">ושם החלטתי שאני <mark>לא חסר אונים יותר.</mark></p>
+        <p>האמונה שלי באלוהים התחזקה, והבנתי שהדרך הזו הובילה אותי לייעוד שלי: לעזור לאנשים להגיע לרווחה אמיתית, בגוף, בנפש וברוח, ולחבר את זה ליום־יום דרך האימון המנטלי.</p>
+        <h2>מה אני עושה היום</h2>
+        <p>אני מאמן מנטלי לזוגיות. הוכשרתי אצל איתן עזריה, ליוויתי מאות מתאמנים ומתאמנות, ובקליניקה אני עוזר לנשים שמתקדמות בחיים ונתקעות בזוגיות למצוא את הרגע שחוזר אצלן ואת האמונה שמנהלת אותו. אני גם מעביר <a href="/lectures/community-centers/">הרצאות וסדנאות למרכזים קהילתיים ולחברות</a>, ובשנה השנייה של לימודי רפואה אלטרנטיבית.</p>
+        <p>אני נשוי ללהב, ויחד אנחנו מגישים את <a href="/podcast/">הפודקאסט "מדליקים את האור"</a>.</p>
+        <p>החלום שלי הוא להביא אנשים לרווחה אמיתית: לתחושה שהם יכולים לממש את הייעוד שלהם בחופשיות ובאהבה. כי אני מאמין בטוב של אנשים.</p>
+        <h2>ביום־יום תמצאו אותי</h2>
+        <ul class="life">
+            <li>יחף</li>
+            <li>הולך על הידיים</li>
+            <li>מחבק עץ בפארק</li>
+            <li>מנגן על החליל</li>
+            <li>עושה יוגה</li>
         </ul>
         <h2>איפה עוד אפשר למצוא אותי</h2>
         <ul>
@@ -213,15 +237,15 @@ footer a{color:#fff}
         </ul>
         <section lang="en" dir="ltr" style="margin-top:42px;padding:18px 20px;background:var(--mist);border-radius:14px">
             <h2 style="margin-top:0">About Lior Rochman (in English)</h2>
-            <p>Lior Rochman is an Israeli mental coach for relationships, based in Israel and working in Hebrew. He helps women who succeed in life but keep getting stuck in dating and relationships find the moment that repeats and the belief behind it. He served five years as an officer in the IDF combat engineering corps (last role: company commander), trained as a mental coach under Eitan Azaria, and has coached hundreds of clients. He co-hosts the Hebrew podcast "Madlikim Et HaOr" with his wife Lahav and gives lectures to community centers and companies. Not to be confused with other people named Lior Rochman.</p>
+            <p>Lior Rochman is an Israeli mental coach for relationships, working in Hebrew. He helps women who succeed in life but keep getting stuck in relationships find the moment that repeats and the belief behind it. A former career officer in the IDF combat engineering corps, he trained as a mental coach under Eitan Azaria and has coached hundreds of clients. He co-hosts the Hebrew podcast "Madlikim Et HaOr" with his wife Lahav and gives lectures to community centers and companies. Not to be confused with other people named Lior Rochman.</p>
         </section>
+        </div>
     </article>
     <section class="wrap faq" aria-labelledby="faq-title">
         <h2 id="faq-title">שאלות ותשובות</h2>
-        <details><summary>מה ליאור רוכמן עושה?</summary><p>ליאור רוכמן הוא מאמן מנטלי לזוגיות. הוא מלווה נשים שמתקדמות בחיים ונתקעות בזוגיות, ומעביר הרצאות וסדנאות למרכזים קהילתיים ולחברות.</p></details>
-        <details><summary>איפה ליאור רוכמן הוכשר?</summary><p>הוא הוכשר כמאמן מנטלי אצל איתן עזריה, ומאז ליווה מאות מתאמנים ומתאמנות.</p></details>
-        <details><summary>מה הרקע של ליאור רוכמן?</summary><p>הוא שירת חמש שנים כקצין בהנדסה קרבית, ובתפקיד האחרון היה מ&quot;פ. הוא עבר בעצמו מערכות יחסים רעילות, והשינוי התחיל כשהבין את דפוסי ההתנהגות שלו ואת האמונות שמנהלות אותם.</p></details>
-        <details><summary>איך מתחילים לעבוד עם ליאור?</summary><p>מתחילים בשאלון של 2 דקות שמראה את הרגע שחוזר בכל פעם שהקשר מתחיל להיות רציני. משם אפשר לקבוע שיחה אישית של 45 דקות בזום, בחינם.</p></details>
+        <details><summary>מה אני עושה?</summary><p>אני מאמן מנטלי לזוגיות. אני מלווה נשים שמתקדמות בחיים ונתקעות בזוגיות, ומעביר הרצאות וסדנאות למרכזים קהילתיים ולחברות.</p></details>
+        <details><summary>איפה הוכשרתי?</summary><p>הוכשרתי כמאמן מנטלי אצל איתן עזריה, ומאז ליוויתי מאות מתאמנים ומתאמנות.</p></details>
+        <details><summary>איך מתחילים לעבוד איתי?</summary><p>מתחילים בשאלון של 2 דקות שמראה את הרגע שחוזר אצלך בכל פעם שהקשר מתחיל להיות רציני. משם אפשר לקבוע שיחה אישית של 45 דקות בזום, בחינם.</p></details>
     </section>
     <div class="wrap">
         <section class="cta" aria-labelledby="cta-title">

@@ -182,6 +182,23 @@ article mark{background:linear-gradient(transparent 55%,rgba(226,195,116,.55) 55
 .related a:hover{color:var(--light-deep)}
 footer{background:var(--ink);color:#C9CEDA;font-size:15px;padding-block:26px;text-align:center}
 footer a{color:#fff}
+.menu{list-style:none;margin:0;padding:0;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.menu a{display:inline-block;padding:7px 14px;border-radius:999px;font-size:15px;font-weight:700;text-decoration:none;color:#E9ECF2;border:1px solid rgba(255,255,255,.18)}
+.menu a:hover,.menu a:focus-visible,.menu a[aria-current]{border-color:var(--light);color:var(--light)}
+@media (max-width:640px){.topbar{flex-wrap:wrap;gap:12px}.menu{width:100%;justify-content:flex-start;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.menu::-webkit-scrollbar{display:none}.menu a{white-space:nowrap;font-size:14px;padding:7px 12px}}
+.cards{display:grid;grid-template-columns:1fr;gap:14px;margin-block:18px 8px}
+@media (min-width:700px){.cards{grid-template-columns:1fr 1fr}}
+.card{display:flex;flex-direction:column;gap:8px;background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:20px 18px;text-decoration:none;color:var(--ink);transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}
+.card:hover,.card:focus-visible{transform:translateY(-3px);box-shadow:0 14px 30px rgba(23,31,53,.10);border-color:var(--light)}
+.card .k{font-size:13px;font-weight:700;letter-spacing:.05em;color:var(--light-deep)}
+.card .t{font-family:var(--display);font-weight:900;font-size:20px;line-height:1.25}
+.card .d{color:var(--mute);font-size:16px;line-height:1.6;flex:1}
+.card .g{font-weight:700;font-size:15px}
+.story p{font-size:20px}
+.story .pull{font-family:var(--display);font-weight:900;font-size:clamp(24px,3.4vw,30px);line-height:1.3;margin-block:28px;color:var(--ink)}
+.story .pull mark{background:linear-gradient(transparent 55%,rgba(226,195,116,.6) 55%)}
+.life{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;padding:0;list-style:none}
+.life li{background:var(--mist);border-radius:999px;padding:6px 14px;font-size:16px}
 </style>
 </head>
 <body>
@@ -189,7 +206,12 @@ footer a{color:#fff}
     <div class="wrap">
         <nav class="topbar" aria-label="ניווט ראשי">
             <a href="https://liorochman.com/" aria-label="ליאור רוכמן, דף הבית"><img src="/assets/logo-dark.png" width="360" height="260" alt="ליאור רוכמן, אימון מנטלי"></a>
-            <a class="link" href="https://liorochman.com/guide/">כל המדריכים</a>
+            <ul class="menu">
+                <li><a href="/guide/">מדריכים</a></li>
+                <li><a href="/podcast/" aria-current="page">הפודקאסט</a></li>
+                <li><a href="/lectures/community-centers/">לארגונים</a></li>
+                <li><a href="/about/">עליי</a></li>
+            </ul>
         </nav>
         <div class="head">
             <p class="crumb"><a href="https://liorochman.com/">ליאור רוכמן</a> · הפודקאסט</p>
@@ -201,25 +223,22 @@ footer a{color:#fff}
 </header>
 <main>
     <article class="wrap">
-<h2>על הפודקאסט</h2>
-<p>בפודקאסט ליאור ולהב "מדליקים את האור" על הנושאים שהכי נוגעים בחיים שלהם: הזוגיות, היזמות והעסקים, הבריאות, הרוחניות והתודעה. הם לא מציגים זוג מושלם. הם מביאים את הסיפור שלהם, את הפחדים, את ההבדלים ואת מה שכל אחד לומד מהשני. ליאור הוא מאמן מנטלי לזוגיות, ולהב בעלת עסק משלה, ושניהם עובדים מהבית.</p>
-<h2>כל הפרקים</h2>
-<ul>
-<li><a href="https://liorochman.com/podcast/ep-6/"><strong>פרק 6 של מדליקים את האור: אנחנו לא מסכימים</strong></a>: כשהם הפוכים: בית מול עולם, חוסכת מול מבזבז, ריבים, ביקורת וכמה מהר מתאפסים.</li>
-<li><a href="https://liorochman.com/podcast/ep-5/"><strong>פרק 5 של מדליקים את האור: ירח דבש, מה קורה כשעוצרים</strong></a>: חודש אחרי ירח הדבש: הפחד לנוח, מרחב בזוגיות, והעונות שבתוכנו.</li>
-<li><a href="https://liorochman.com/podcast/ep-4/"><strong>פרק 4 של מדליקים את האור: בדרך לחופה</strong></a>: איך יודעים שרוצים להתחתן, של מי האמונות שמעכבות אותנו, והפנקס שנזרק לפח.</li>
-<li><a href="https://liorochman.com/podcast/ep-3/"><strong>פרק 3 של מדליקים את האור: בריאות מזווית אחרת</strong></a>: בריאות כגישה ולא כדיאטה: מחלה כסימן, המחשבה והגוף, ומשחק לטווח ארוך.</li>
-<li><a href="https://liorochman.com/podcast/ep-2/"><strong>פרק 2 של מדליקים את האור: עבודה וזוגיות</strong></a>: האם זוגיות מעכבת קריירה, 'ראוי אבל לא מוצר מוגמר', והטיפ לשילוב עבודה וזוגיות.</li>
-<li><a href="https://liorochman.com/podcast/ep-1/"><strong>פרק 1 של מדליקים את האור: הסיפור שלנו</strong></a>: ההתחלה שלהם, התחושה של 'אני עוד לא ראוי', מלכודת ה'כשאז' ומה זו זוגיות בריאה.</li>
-</ul>
-<h2>איפה להאזין</h2>
+        <h2>כל הפרקים</h2>
+        <div class="cards">
+            <a class="card" href="/podcast/ep-1/"><span class="k">פרק 1</span><span class="t">מה זה זוגיות בריאה, ולמה לא כדאי לחכות לרגע הנכון?</span><span class="d">פרק 1 של מדליקים את האור: ליאור ולהב על התחושה של &#x27;אני עוד לא ראוי&#x27;, על מלכודת ה&#x27;כשאז&#x27; ועל מה זו זוגיות בריאה.</span><span class="g">לפרק <span aria-hidden="true">←</span></span></a>
+            <a class="card" href="/podcast/ep-2/"><span class="k">פרק 2</span><span class="t">האם זוגיות תעכב לי את הקריירה?</span><span class="d">פרק 2 של מדליקים את האור: ליאור ולהב על הפחד שזוגיות תעכב את הקריירה, על &#x27;ראוי אבל לא מוצר מוגמר&#x27; ועל הטיפ שלהם לשילוב עבודה וזוגיות.</span><span class="g">לפרק <span aria-hidden="true">←</span></span></a>
+            <a class="card" href="/podcast/ep-3/"><span class="k">פרק 3</span><span class="t">איך הנפש משפיעה על הבריאות של הגוף?</span><span class="d">פרק 3 של מדליקים את האור: ליאור ולהב על בריאות כגישה ולא כדיאטה, על מחלה כסימן, על הקשר בין מחשבה לגוף ועל משחק לטווח ארוך.</span><span class="g">לפרק <span aria-hidden="true">←</span></span></a>
+            <a class="card" href="/podcast/ep-4/"><span class="k">פרק 4</span><span class="t">איך יודעים שזה הזמן להתחתן?</span><span class="d">פרק 4 של מדליקים את האור: ליאור ולהב, כזוג נשוי, על איך מחליטים להתחתן, על האמונות שהיה צריך לשבור, על הפנקס שנזרק לפח ועל נתינה במקום פשרה.</span><span class="g">לפרק <span aria-hidden="true">←</span></span></a>
+            <a class="card" href="/podcast/ep-5/"><span class="k">פרק 5</span><span class="t">למה כל כך קשה לנוח, ומה זה עושה לזוגיות כשעוצרים?</span><span class="d">פרק 5 של מדליקים את האור: ליאור ולהב חודש אחרי ירח הדבש, על הפחד לנוח, על מרחב בזוגיות, על עונות השנה שבתוכנו ועל חזרה לשגרה.</span><span class="g">לפרק <span aria-hidden="true">←</span></span></a>
+            <a class="card" href="/podcast/ep-6/"><span class="k">פרק 6</span><span class="t">איך חיים בזוגיות עם בן זוג שהוא ההפך ממך?</span><span class="d">פרק 6 של מדליקים את האור: ליאור ולהב על כל המקומות שבהם הם הפוכים, על ריבים שחוזרים, על כמה מהר מתאפסים ועל ביקורת בזוגיות.</span><span class="g">לפרק <span aria-hidden="true">←</span></span></a>
+        </div>
+        <h2>איפה להאזין</h2>
 <ul>
 <li><a href="https://open.spotify.com/show/0342wuKC3uKzBxm2mDYF0G">ספוטיפיי</a></li>
 <li><a href="https://podcasts.apple.com/il/podcast/id6804400587">אפל פודקאסטס</a></li>
 <li><a href="https://www.youtube.com/@lahavandlior">יוטיוב (וידאו)</a></li>
 <li><a href="https://pod.link/6804400587">כל אפליקציות הפודקאסטים</a></li>
 </ul>
-<p><em>בכל עמוד פרק יש סיכום של עיקרי הדברים, שנכתב מתוך הפרק ומתסריט ההכנה שלו. זה לא תמלול מלא.</em></p>
     </article>
     <section class="wrap faq" aria-labelledby="faq-title">
         <h2 id="faq-title">שאלות ותשובות</h2>

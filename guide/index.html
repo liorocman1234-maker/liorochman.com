@@ -178,6 +178,23 @@ article mark{background:linear-gradient(transparent 55%,rgba(226,195,116,.55) 55
 .related a:hover{color:var(--light-deep)}
 footer{background:var(--ink);color:#C9CEDA;font-size:15px;padding-block:26px;text-align:center}
 footer a{color:#fff}
+.menu{list-style:none;margin:0;padding:0;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.menu a{display:inline-block;padding:7px 14px;border-radius:999px;font-size:15px;font-weight:700;text-decoration:none;color:#E9ECF2;border:1px solid rgba(255,255,255,.18)}
+.menu a:hover,.menu a:focus-visible,.menu a[aria-current]{border-color:var(--light);color:var(--light)}
+@media (max-width:640px){.topbar{flex-wrap:wrap;gap:12px}.menu{width:100%;justify-content:flex-start;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.menu::-webkit-scrollbar{display:none}.menu a{white-space:nowrap;font-size:14px;padding:7px 12px}}
+.cards{display:grid;grid-template-columns:1fr;gap:14px;margin-block:18px 8px}
+@media (min-width:700px){.cards{grid-template-columns:1fr 1fr}}
+.card{display:flex;flex-direction:column;gap:8px;background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:20px 18px;text-decoration:none;color:var(--ink);transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}
+.card:hover,.card:focus-visible{transform:translateY(-3px);box-shadow:0 14px 30px rgba(23,31,53,.10);border-color:var(--light)}
+.card .k{font-size:13px;font-weight:700;letter-spacing:.05em;color:var(--light-deep)}
+.card .t{font-family:var(--display);font-weight:900;font-size:20px;line-height:1.25}
+.card .d{color:var(--mute);font-size:16px;line-height:1.6;flex:1}
+.card .g{font-weight:700;font-size:15px}
+.story p{font-size:20px}
+.story .pull{font-family:var(--display);font-weight:900;font-size:clamp(24px,3.4vw,30px);line-height:1.3;margin-block:28px;color:var(--ink)}
+.story .pull mark{background:linear-gradient(transparent 55%,rgba(226,195,116,.6) 55%)}
+.life{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;padding:0;list-style:none}
+.life li{background:var(--mist);border-radius:999px;padding:6px 14px;font-size:16px}
 </style>
 </head>
 <body>
@@ -185,7 +202,12 @@ footer a{color:#fff}
     <div class="wrap">
         <nav class="topbar" aria-label="ניווט ראשי">
             <a href="https://liorochman.com/" aria-label="ליאור רוכמן, דף הבית"><img src="/assets/logo-dark.png" width="360" height="260" alt="ליאור רוכמן, אימון מנטלי"></a>
-            <a class="link" href="https://liorochman.com/guide/">כל המדריכים</a>
+            <ul class="menu">
+                <li><a href="/guide/" aria-current="page">מדריכים</a></li>
+                <li><a href="/podcast/">הפודקאסט</a></li>
+                <li><a href="/lectures/community-centers/">לארגונים</a></li>
+                <li><a href="/about/">עליי</a></li>
+            </ul>
         </nav>
         <div class="head">
             <p class="crumb"><a href="https://liorochman.com/">ליאור רוכמן</a> · מדריכים</p>
@@ -197,29 +219,17 @@ footer a{color:#fff}
 </header>
 <main>
     <article class="wrap">
-        <h2>מדריכים על הרגעים שבהם קשר נתקע</h2>
-        <p>כל מדריך עונה על שאלה אחת שנשים שמתקדמות בחיים שואלות על הזוגיות שלהן. תשובה קצרה בהתחלה, ואחריה הסבר ודברים שאפשר לעשות כבר השבוע.</p>
-        <h3><a href="/guide/third-date/">למה הקשר נתקע אחרי הדייט השלישי?</a></h3>
-        <p>כי בדייט השלישי או הרביעי הקשר צריך לעבור מבדיקה לבנייה. בשני הדייטים הראשונים בודקים התאמה, וזה מרגיש בטוח. בשלישי צריך כבר להיחשף באמת, ודווקא כשהדייט טוב, גם הפחד גדל. אז הראש חוזר לבדוק, למצוא סדק או לברוח, והקשר נתקע בדיוק ברגע שהיה אמור להתחיל.</p>
-        <h3><a href="/guide/the-romantic/">למה אני לא מרגישה ניצוץ גם כשהוא בחור טוב?</a></h3>
-        <p>כי הרבה פעמים מה שאת קוראת לו ניצוץ הוא התרגשות מאי-ודאות, ולא סימן להתאמה. בחור טוב ויציב לא מייצר את הדופק הזה, ולכן הוא מרגיש לך "נחמד, אבל". זה הדפוס של הרומנטיקנית: את מחכה לרגע שבו פשוט תדעי, וכשהוא לא מגיע מהר, קשה לך לתת לזה סיכוי.</p>
-        <h3><a href="/guide/the-maximizer/">למה אני תמיד מוצאת משהו שלא מסתדר לי בו?</a></h3>
-        <p>כי את לא מחפשת מישהו טוב, את מחפשת את הכי טוב. ובדרך, כל מי שטוב נראה כמו פשרה. זה הדפוס של הממקסמת: בעבודה, להשוות אפשרויות זה יתרון, אבל בזוגיות ההשוואה עצמה מורידה את הערך של מי שמולך. מה שעוזר: פחות קריטריונים, ועוד שני דייטים לפני שחותכים.</p>
-        <h3><a href="/guide/the-hesitator/">למה אני נסגרת ברגע שזה מתחיל להיות רציני?</a></h3>
-        <p>כי הדרך שבה את מגינה על עצמך שומרת אותך רחוק ממה שאת רוצה. זה הדפוס של המהססת: את רוצה זוגיות, אבל כשמישהו מתקרב באמת, משהו בך נסגר ועולה לך איך לצאת מזה בעדינות. המוכנות לא מגיעה לפני הדייטים. היא נבנית בתוכם, צעד קטן אחרי צעד קטן.</p>
-        <h3><a href="/guide/disappeared-after-great-date/">למה הוא נעלם אחרי דייט מעולה?</a></h3>
-        <p>את הסיבה המדויקת אצלו כנראה לא תדעי, וזה לא בשליטה שלך. מה שכן בשליטה שלך הוא לבדוק אם זה רגע שחוזר: אם שוב ושוב הם נעלמים אחרי ערב מעולה, יש שם משהו ששווה להבין. לא כדי להאשים את עצמך, אלא כדי למצוא איפה בדיוק זה נעצר אצלך.</p>
-        <h3><a href="/guide/undefined-relationship/">איך לשאול אותו "מה אנחנו" בלי לקלקל את מה שיש?</a></h3>
-        <p>מתחילים בשאלה אחת קטנה על מה שאת רוצה, ולא בדרישה להגדרה. אם שאלה אחת יכולה לקלקל את הקשר, הוא לא באמת יציב, והשתיקה רק דוחה את הרגע. לפני שאת שואלת, שימי לב מה קורה בך רגע לפני: שם נמצא הפחד שמחזיק את הקשר במקום.</p>
-        <h3><a href="/guide/ex-still-in-my-head/">למה כל גבר חדש נמדד אצלי מול האקס?</a></h3>
-        <p>כי עוד לא באמת יצאת ממה שהיה, גם אם עבר זמן. כל עוד האקס הוא קנה המידה, כל גבר חדש מפסיד מראש: הוא נמדד מול זיכרון, לא מול אדם. מה שעוזר הוא לא להפסיק לחשוב עליו בכוח, אלא לתרגל לראות בכל פעם גם דבר אחד שיש פה עכשיו.</p>
-        <h2>לארגונים</h2>
-        <ul>
-            <li><a href="/lectures/community-centers/">הרצאה לרווקים ורווקות במרכז קהילתי</a></li>
-            <li><a href="/lectures/hitech/">הרצאה על זוגיות לעובדים</a></li>
-        </ul>
-        <h2>הפודקאסט</h2>
-        <p><a href="/podcast/">"מדליקים את האור"</a>: אני ולהב מדברים בפתיחות על זוגיות, דייטינג, רוחניות ועסקים.</p>
+        <h2>במה את רוצה להתחיל?</h2>
+        <p>כל מדריך עונה על שאלה אחת. תשובה קצרה בהתחלה, ואחריה הסבר ודברים שאפשר לעשות כבר השבוע.</p>
+        <div class="cards">
+            <a class="card" href="/guide/third-date/"><span class="k">רגע שחוזר</span><span class="t">למה הקשר נתקע אחרי הדייט השלישי?</span><span class="d">שני דייטים טובים, ואז בדייט השלישי או הרביעי משהו נעצר? למה דווקא שם הקשר נתקע, איך זה נראה בכל דפוס, ומה עוזר לעבור את הרגע.</span><span class="g">לקריאה <span aria-hidden="true">←</span></span></a>
+            <a class="card" href="/guide/the-romantic/"><span class="k">הרומנטיקנית</span><span class="t">למה אני לא מרגישה ניצוץ גם כשהוא בחור טוב?</span><span class="d">יצאת עם מישהו טוב ובדרך הביתה אמרת &quot;אין ניצוץ&quot;? הדפוס של הרומנטיקנית: הרגע שחוזר, האמונה שמאחוריו, ומה באמת עוזר.</span><span class="g">לקריאה <span aria-hidden="true">←</span></span></a>
+            <a class="card" href="/guide/the-maximizer/"><span class="k">הממקסמת</span><span class="t">למה אני תמיד מוצאת משהו שלא מסתדר לי בו?</span><span class="d">אחרי דייט שני כבר יש את הדבר האחד שלא מסתדר? הדפוס של הממקסמת: למה השיטה שעובדת לך בעבודה מפריעה דווקא בזוגיות, ומה עוזר.</span><span class="g">לקריאה <span aria-hidden="true">←</span></span></a>
+            <a class="card" href="/guide/the-hesitator/"><span class="k">המהססת</span><span class="t">למה אני נסגרת ברגע שזה מתחיל להיות רציני?</span><span class="d">את רוצה זוגיות, ומשהו עוצר אותך רגע לפני שזה נהיה רציני? הדפוס של המהססת: הרגע שחוזר, האמונה שמאחוריו, ומה עוזר באמת.</span><span class="g">לקריאה <span aria-hidden="true">←</span></span></a>
+            <a class="card" href="/guide/disappeared-after-great-date/"><span class="k">רגע שחוזר</span><span class="t">למה הוא נעלם אחרי דייט מעולה?</span><span class="d">היה ערב מעולה, צחקתם שעות, ואז הוא נעלם? מה אפשר ללמוד מזה בלי להאשים את עצמך, ואיך לזהות אם זה רגע שחוזר אצלך.</span><span class="g">לקריאה <span aria-hidden="true">←</span></span></a>
+            <a class="card" href="/guide/undefined-relationship/"><span class="k">רגע שחוזר</span><span class="t">איך לשאול אותו "מה אנחנו" בלי לקלקל את מה שיש?</span><span class="d">כבר כמה חודשים בתוך משהו, טוב לך, ואת מפחדת לשאול &quot;מה אנחנו&quot;? למה השתיקה לא שומרת על הקשר, ואיך מתחילים בשאלה אחת קטנה.</span><span class="g">לקריאה <span aria-hidden="true">←</span></span></a>
+            <a class="card" href="/guide/ex-still-in-my-head/"><span class="k">רגע שחוזר</span><span class="t">למה כל גבר חדש נמדד אצלי מול האקס?</span><span class="d">עברו שנה-שנתיים, ועדיין כל מי שחדש נמדד מולו? למה ההשוואה לאקס תוקעת דייטים חדשים, ומה עוזר לראות את מי שיושב מולך עכשיו.</span><span class="g">לקריאה <span aria-hidden="true">←</span></span></a>
+        </div>
     </article>
     <section class="wrap faq" aria-labelledby="faq-title">
         <h2 id="faq-title">שאלות ותשובות</h2>
