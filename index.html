@@ -48,7 +48,7 @@
       "inLanguage": "he",
       "isPartOf": {"@id": "https://liorochman.com/#website"},
       "primaryImageOfPage": "https://liorochman.com/assets/lior-rochman.jpg",
-      "dateModified": "2026-11-26T08:00:00+02:00",
+      "dateModified": "2026-12-01T21:00:00+02:00",
       "mainEntity": {"@id": "https://liorochman.com/#lior"}
     },
     {
@@ -62,7 +62,8 @@
       "image": "https://liorochman.com/assets/lior-rochman.jpg",
       "knowsAbout": ["זוגיות", "דייטינג", "אפליקציות היכרויות", "אימון מנטלי"],
       "sameAs": ["https://www.instagram.com/lior_rochman/", "https://pod.link/6804400587"]
-    }
+    },
+    {"@type": "FAQPage", "@id": "https://liorochman.com/#faq", "url": "https://liorochman.com/", "inLanguage": "he", "mainEntity": [{"@type": "Question", "name": "למי מתאים האימון של ליאור רוכמן?", "acceptedAnswer": {"@type": "Answer", "text": "לנשים שמתקדמות בחיים ונתקעות בזוגיות. בכל דבר אחר את יודעת להצליח, רק בזוגיות הקשר לא נמשך. יש רגע שחוזר אצלך בכל פעם שהקשר מתחיל להיות רציני, ויש אמונה שמנהלת אותו."}}, {"@type": "Question", "name": "מה השאלון של 2 דקות מראה?", "acceptedAnswer": {"@type": "Answer", "text": "השאלון מראה לך את הרגע שחוזר אצלך בכל פעם שהקשר מתחיל להיות רציני. משם, אם תרצי, קובעים שיחה אישית."}}, {"@type": "Question", "name": "מה קורה בשיחה האישית?", "acceptedAnswer": {"@type": "Answer", "text": "שיחה אישית של 45 דקות בזום, בחינם. נפרק יחד את הרגע המדויק שבו זה נתקע, עם דוגמאות אמיתיות מהדייטים שלך. תצאי עם הדפוס שלך במשפט אחד, האמונה שמאחוריו, וכיוון ברור: מה את רוצה שיקרה בזוגיות עוד שנה, ומה השינוי הראשון שצריך לקרות כבר החודש. את כל זה את לוקחת איתך, גם אם תחליטי לא להמשיך."}}, {"@type": "Question", "name": "במה זה שונה מטיפים לדייטים?", "acceptedAnswer": {"@type": "Answer", "text": "המטרה היא למצוא את הדבר שבאמת צריך לשנות, לא עוד טיפ לדייט. העבודה היא עבודת עומק על הדפוס והאמונה שמאחוריו, יחד עם פעולה בשטח מהיום הראשון."}}, {"@type": "Question", "name": "מי זה ליאור רוכמן?", "acceptedAnswer": {"@type": "Answer", "text": "מאמן מנטלי לזוגיות. שירת חמש שנים כקצין בהנדסה קרבית, ובתפקיד האחרון היה מ\"פ. עבר בעצמו מערכות יחסים רעילות, והשינוי התחיל כשהבין את דפוסי ההתנהגות שלו ואת האמונות שמנהלות אותם. הוכשר כמאמן מנטלי אצל איתן עזריה, ליווה מאות מתאמנים ומתאמנות, נשוי ללהב, ומגיש איתה את הפודקאסט \"מדליקים את האור\"."}}]}
   ]
 }
 </script>
@@ -224,6 +225,14 @@ a.channel:hover,a.channel:focus-visible{border-color:var(--light);background:var
     .about-grid{grid-template-columns:.9fr 1.1fr;gap:56px;align-items:start}
     .channels{grid-template-columns:repeat(2,1fr)}
 }
+.faq .section-title{margin-bottom:24px}
+.faq-item{border-top:1px solid var(--line);padding-block:6px;max-width:760px}
+.faq-item:last-child{border-bottom:1px solid var(--line)}
+.faq-item summary{cursor:pointer;font-family:var(--display);font-weight:700;font-size:20px;padding-block:14px;list-style:none}
+.faq-item summary::-webkit-details-marker{display:none}
+.faq-item summary::after{content:"+";float:left;color:var(--light-deep);font-weight:900}
+.faq-item[open] summary::after{content:"−"}
+.faq-item p{color:var(--mute);padding-bottom:16px;max-width:65ch}
 </style>
 <!-- Meta Pixel (same pixel as blindspot) -->
 <script>
@@ -420,6 +429,32 @@ fbq('track','PageView');
                     <p>הגעתי לליאור במטרה להשתחרר מהצבא, לופ שאני נמצא בו כבר שנים, והתהליך בסוף בכלל התעסק במערכות היחסים שלי, גיליתי שאני לא במקום שאני רוצה- ברמה הזוגית והחברתית, התהליך עזר לי לבסס את הבטחון העצמי שלי מחדש, לבנות תוכנית עבודה נכונה לבניית העסק ושחרור מהצבא, במקביל לתחזוק הזוגיות שלי. <strong>לגמרי שינה את חיי בכל הפרמטרים</strong>.</p>
                 </figure>
             </div>
+        </div>
+    </section>
+
+    <section class="section faq" id="faq" aria-labelledby="faq-title">
+        <div class="wrap">
+            <h2 class="section-title" id="faq-title">שאלות ששואלים אותי</h2>
+            <details class="faq-item">
+                <summary>למי מתאים האימון של ליאור רוכמן?</summary>
+                <p>לנשים שמתקדמות בחיים ונתקעות בזוגיות. בכל דבר אחר את יודעת להצליח, רק בזוגיות הקשר לא נמשך. יש רגע שחוזר אצלך בכל פעם שהקשר מתחיל להיות רציני, ויש אמונה שמנהלת אותו.</p>
+            </details>
+            <details class="faq-item">
+                <summary>מה השאלון של 2 דקות מראה?</summary>
+                <p>השאלון מראה לך את הרגע שחוזר אצלך בכל פעם שהקשר מתחיל להיות רציני. משם, אם תרצי, קובעים שיחה אישית.</p>
+            </details>
+            <details class="faq-item">
+                <summary>מה קורה בשיחה האישית?</summary>
+                <p>שיחה אישית של 45 דקות בזום, בחינם. נפרק יחד את הרגע המדויק שבו זה נתקע, עם דוגמאות אמיתיות מהדייטים שלך. תצאי עם הדפוס שלך במשפט אחד, האמונה שמאחוריו, וכיוון ברור: מה את רוצה שיקרה בזוגיות עוד שנה, ומה השינוי הראשון שצריך לקרות כבר החודש. את כל זה את לוקחת איתך, גם אם תחליטי לא להמשיך.</p>
+            </details>
+            <details class="faq-item">
+                <summary>במה זה שונה מטיפים לדייטים?</summary>
+                <p>המטרה היא למצוא את הדבר שבאמת צריך לשנות, לא עוד טיפ לדייט. העבודה היא עבודת עומק על הדפוס והאמונה שמאחוריו, יחד עם פעולה בשטח מהיום הראשון.</p>
+            </details>
+            <details class="faq-item">
+                <summary>מי זה ליאור רוכמן?</summary>
+                <p>מאמן מנטלי לזוגיות. שירת חמש שנים כקצין בהנדסה קרבית, ובתפקיד האחרון היה מ&quot;פ. עבר בעצמו מערכות יחסים רעילות, והשינוי התחיל כשהבין את דפוסי ההתנהגות שלו ואת האמונות שמנהלות אותם. הוכשר כמאמן מנטלי אצל איתן עזריה, ליווה מאות מתאמנים ומתאמנות, נשוי ללהב, ומגיש איתה את הפודקאסט &quot;מדליקים את האור&quot;.</p>
+            </details>
         </div>
     </section>
 
