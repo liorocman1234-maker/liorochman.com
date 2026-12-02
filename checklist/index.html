@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>צ'קליסט הפקת מופע סוף שנה</title>
+<meta name="description" content="צ'קליסט הפקה למופעי סיום: 10 שלבים, 76 משימות, תאריכי יעד, אחראית לכל משימה וסטטוס בוואטסאפ.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1E1630">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="צ'קליסט מופע">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#FBF6F1;--ink:#1E1630;--muted:#6E6680;--pink:#D63A72;--purple:#6B4BD6;--rose:#FBE7EF;--lav:#EFEAFB;--line:#E4DDEB;--card:#fff;--ok:#1F9D6B;--late:#C2185B}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html{background:var(--bg)}
+body{font-family:Rubik,"Segoe UI",Arial,sans-serif;color:var(--ink);background:var(--bg);font-size:16px;line-height:1.45;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+.wrap{max-width:720px;margin:0 auto;padding:0 16px}
+/* header */
+.top{background:var(--ink);color:#fff;padding:calc(14px + env(safe-area-inset-top)) 0 18px;border-radius:0 0 22px 22px}
+.kick{color:var(--pink);font-weight:700;font-size:13px}
+.top h1{font-size:22px;font-weight:800;line-height:1.2;margin-top:2px}
+.shows{display:flex;gap:8px;overflow-x:auto;margin:14px -16px 0;padding:0 16px 2px;scrollbar-width:none}
+.shows::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1.5px solid rgba(255,255,255,.25);color:#fff;border-radius:999px;padding:7px 14px;font-size:14px;font-weight:500;white-space:nowrap}
+.chip.on{background:var(--pink);border-color:var(--pink)}
+.chip.add{border-style:dashed;color:#CFC6E6}
+.sum{display:flex;align-items:center;gap:16px;margin-top:16px}
+.ring{flex:none;width:76px;height:76px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--pink) calc(var(--p)*1%),rgba(255,255,255,.14) 0)}
+.ring b{width:60px;height:60px;border-radius:50%;background:var(--ink);display:grid;place-items:center;font-size:18px;font-weight:800}
+.sum .t{font-size:15px;color:#E8E2F2}
+.sum .t strong{display:block;color:#fff;font-size:18px;font-weight:700}
+.sum .t span{font-size:13px;color:#CFC6E6}
+.edit{margin-inline-start:auto;flex:none;color:#CFC6E6;font-size:13px;text-decoration:underline}
+/* toolbar */
+.bar{display:flex;gap:8px;align-items:center;margin:16px 0 8px}
+.seg{display:flex;background:#fff;border:1px solid var(--line);border-radius:12px;padding:3px}
+.seg button{padding:6px 12px;border-radius:9px;font-size:14px;color:var(--muted)}
+.seg button.on{background:var(--ink);color:#fff}
+.next{margin-inline-start:auto;font-size:13px;color:var(--muted)}
+/* stages */
+.stage{background:var(--card);border:1px solid var(--line);border-radius:16px;margin-bottom:12px;overflow:hidden}
+.stage.cur{border-color:var(--pink);box-shadow:0 0 0 2px var(--rose)}
+.sh{width:100%;display:flex;align-items:center;gap:12px;padding:14px;text-align:right}
+.num{flex:none;width:32px;height:32px;border-radius:50%;background:var(--rose);color:var(--pink);font-weight:800;display:grid;place-items:center}
+.stage.done .num{background:var(--ok);color:#fff}
+.sh .nm{flex:1;min-width:0}
+.sh h2{font-size:16px;font-weight:700;line-height:1.25}
+.sh .sub{font-size:12.5px;color:var(--muted);margin-top:2px}
+.due{display:inline-block;font-size:12px;font-weight:500;padding:1px 8px;border-radius:999px;background:var(--lav);color:var(--purple);margin-top:4px}
+.due.late{background:#FDE3EC;color:var(--late)}
+.due.ok{background:#E2F5EC;color:var(--ok)}
+.cnt{flex:none;text-align:center;font-size:13px;color:var(--muted);min-width:44px}
+.cnt b{display:block;font-size:15px;color:var(--ink)}
+.mini{height:4px;background:var(--line)}
+.mini i{display:block;height:100%;background:var(--pink);transition:width .3s}
+.stage.done .mini i{background:var(--ok)}
+.tasks{list-style:none;border-top:1px solid var(--line)}
+.stage:not(.open) .tasks{display:none}
+.task{border-bottom:1px dashed var(--line)}
+.task:last-child{border-bottom:0}
+.row{display:flex;align-items:flex-start;gap:12px;padding:12px 14px}
+.ck{flex:none;width:26px;height:26px;border-radius:8px;border:2px solid var(--purple);display:grid;place-items:center;margin-top:-1px;transition:.15s}
+.ck svg{opacity:0;transform:scale(.6);transition:.15s}
+.task.done .ck{background:var(--purple)}
+.task.done .ck svg{opacity:1;transform:none}
+.tx{flex:1;min-width:0;text-align:right}
+.tx .l{font-size:15.5px}
+.task.done .tx .l{color:var(--muted);text-decoration:line-through;text-decoration-color:rgba(110,102,128,.5)}
+.meta{font-size:12.5px;color:var(--purple);margin-top:3px}
+.meta .n{color:var(--muted)}
+.more{flex:none;color:var(--muted);padding:2px 6px;border-radius:8px;font-size:13px}
+.more:active{background:var(--lav)}
+.det{display:none;padding:0 14px 14px 14px;gap:8px;grid-template-columns:1fr}
+.task.det-open .det{display:grid}
+.det label{font-size:12.5px;color:var(--muted)}
+.det input{width:100%;border:1px solid var(--line);border-radius:10px;padding:9px 11px;background:#fff;font-size:15px}
+.det input:focus{outline:2px solid var(--lav);border-color:var(--purple)}
+.empty-f{padding:14px;color:var(--muted);font-size:14px}
+/* setup */
+.card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:20px;margin-top:18px}
+.card h2{font-size:19px;font-weight:800}
+.card p{color:var(--muted);font-size:14.5px;margin-top:4px}
+.fld{margin-top:14px}
+.fld label{display:block;font-size:13.5px;font-weight:500;margin-bottom:5px}
+.fld input{width:100%;border:1px solid var(--line);border-radius:12px;padding:12px 13px;font-size:16px;background:#fff}
+.fld input:focus{outline:2px solid var(--lav);border-color:var(--purple)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:12px;padding:12px 18px;font-weight:700;font-size:15.5px}
+.btn.pri{background:var(--pink);color:#fff;width:100%;margin-top:18px}
+.btn.sec{background:var(--lav);color:var(--purple)}
+.btn.dan{color:var(--late);font-weight:500;font-size:14px}
+.row2{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
+/* bottom */
+.dock{position:fixed;inset-inline:0;bottom:0;background:rgba(251,246,241,.94);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
+.dock .wrap{display:flex;gap:10px;padding:0}
+.dock .btn{flex:1}
+.wa{background:#1FA855;color:#fff}
+.pr{background:#fff;border:1px solid var(--line);color:var(--ink);flex:0 0 auto!important}
+.tip{background:var(--lav);color:var(--ink);border-radius:14px;padding:12px 14px;font-size:14px;margin:12px 0;display:flex;gap:10px;align-items:center}
+.tip button{margin-inline-start:auto;color:var(--purple);font-weight:700;flex:none}
+.foot{text-align:center;color:var(--muted);font-size:12.5px;margin:22px 0 6px}
+/* dialog */
+.dlg{position:fixed;inset:0;background:rgba(30,22,48,.45);display:none;align-items:flex-end;justify-content:center;z-index:50}
+.dlg.on{display:flex}
+.dlg .box{background:#fff;border-radius:20px 20px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom));width:100%;max-width:720px}
+.dlg h3{font-size:18px;font-weight:800}
+.dlg p{color:var(--muted);font-size:14.5px;margin-top:6px}
+.toast{position:fixed;bottom:calc(92px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:.25s;pointer-events:none;z-index:60}
+.toast.on{opacity:1;transform:translateX(-50%)}
+@media print{
+  body{padding:0;background:#fff;font-size:11pt}
+  .top{border-radius:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .shows,.edit,.bar,.dock,.tip,.more,.det,.foot{display:none!important}
+  .stage{break-inside:avoid;margin-bottom:8px}
+  .stage .tasks{display:block!important}
+  .row{padding:5px 12px}
+}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <div class="kick">מחול תל אביב יפו · תיק הפקה</div>
+  <h1>צ'קליסט הפקת מופע סוף שנה</h1>
+  <nav class="shows" id="shows" aria-label="המופעים שלי"></nav>
+  <div class="sum" id="sum" hidden></div>
+</div></header>
+
+<main class="wrap" id="main"></main>
+
+<div class="dock" id="dock" hidden><div class="wrap">
+  <button class="btn wa" id="waBtn"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2l-.5-.3z"/></svg>שליחת סטטוס</button>
+  <button class="btn pr" id="prBtn" aria-label="הדפסה"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="7"/></svg></button>
+</div></div>
+
+<div class="dlg" id="dlg"><div class="box" id="dlgBox"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const STAGES = [{"name": "חודשים לפני המופע", "sub": "מיד לאחר פתיחת שנת הלימודים", "tasks": ["סגירת תאריך למופע: כשנה מראש מול האולם", "בחירת אולם וחתימה על הסכם", "קבלת מפרט טכני של האולם", "קביעת קונספט ונושא למופע", "בניית תקציב", "גיבוש סדר גודל של מספר מופעים", "סגירת ספקים מרכזיים (תאורה, הגברה, צילום וכו')", "בניית לוח זמנים כללי", "פתיחת קבוצות תקשורת", "עדכון הורים על תאריכים חשובים", "סגירת צלם סטילס ווידאו, במידת הצורך מנהל.ת הצגה"]}, {"name": "כ-3 חודשים לפני", "sub": "", "tasks": ["בחירת מוזיקות סופית", "תחילת עריכות מוזיקליות", "הזמנת תלבושות / בדים / תפירה", "רשימת אביזרים לכל ריקוד", "בניית סדר ראשוני של המופע"]}, {"name": "כחודשיים לפני", "sub": "", "tasks": ["סגירת כל הכוריאוגרפיות", "בדיקת התאמת הריקודים לבמה", "סגירת צוות המופע", "הכנת תוכנית חזרות מרוכזות", "סגירת עיצוב גרפי להזמנה ולתוכנייה"]}, {"name": "כחודש לפני", "sub": "", "tasks": ["מדידות תלבושות", "בדיקת אביזרים לכל קבוצה", "סגירת סדר ריקודים סופי", "בניית ליין-אפ מפורט", "בניית לו\"ז יום מופע", "סגירת נוסח הנחיה וקריינות", "בדיקת זמני המופע ואורכו הכולל", "מכירת כרטיסים", "הסעות במידת הצורך"]}, {"name": "כשבועיים לפני", "sub": "", "tasks": ["חזרות מלאות ברצף", "תרגול כניסות ויציאות", "בדיקת מעברים בין ריקודים", "הכנת תיקיית מוזיקה מסודרת", "יצירת גיבוי נוסף למוזיקה", "חלוקת אחריות לצוות", "הכנת רשימות חדרי הלבשה"]}, {"name": "כשבוע לפני", "sub": "", "tasks": ["חלוקת תלבושות מסודרת", "בדיקת השלמות אחרונות", "שליחת הנחיות לקהל ולהורים", "סגירת רשימות משתתפים", "סגירת סידורי ישיבה", "שיחת צוות מסכמת"]}, {"name": "החזרה הגנרלית", "sub": "", "tasks": ["סימון כניסות ויציאות", "בדיקת תאורה", "בדיקת סאונד", "בדיקת הקרנות", "בדיקת מיקרופונים", "הרצה מלאה של המופע", "מדידת זמנים בפועל", "תיקון תקלות", "בדיקת תלבושות וזמני החלפות"]}, {"name": "יום המופע", "sub": "", "tasks": ["הגעה מוקדמת של הצוות", "קלסר הפקה וציוד ליום מופע", "פתיחת חדרי הלבשה", "בדיקת מכשירי קשר / קלירקום", "בדיקת מוזיקה", "בדיקת תאורה", "ספירת תלבושות", "תדריך צוות", "עמידה בלו\"ז"]}, {"name": "בזמן המופע", "sub": "", "tasks": ["בקרה על כניסות ויציאות", "תקשורת רציפה מנהל במה, מנהל הצגה, מאחורי קלעים", "טיפול בתקלות בזמן אמת", "השתחוויה מסודרת", "תודות", "פינוי חדרי הלבשה", "איסוף אביזרים", "איסוף תלבושות", "וידוא שלא נשאר ציוד באולם"]}, {"name": "אחרי המופע", "sub": "", "tasks": ["שליחת תודה לצוות", "שליחת תודה לספקים", "איסוף תמונות וסרטונים", "הפקת לקחים", "תיעוד מסקנות לשנה הבאה", "סגירת תקציב"]}];
+// days relative to the show date for each stage's target date (stage 1 = start of the school year, handled separately)
+const OFFS = [null, -90, -60, -30, -14, -7, 0, 0, 0, 14];
+const KEY = "tlvdance-checklist-v1";
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+let S = load();
+let filter = "all";
+let openStage = null;
+
+function load(){
+  try{ const v = JSON.parse(localStorage.getItem(KEY)); if(v && Array.isArray(v.shows)) return v; }catch(e){}
+  return {shows:[], cur:null};
+}
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){ toast("לא ניתן לשמור במכשיר הזה"); } }
+const show = () => S.shows.find(x => x.id === S.cur);
+const tid = (si, ti) => si + "-" + ti;
+
+function parseD(s){ if(!s) return null; const [y,m,d] = s.split("-").map(Number); return new Date(y, m-1, d); }
+function fmt(d){ return d.getDate() + "." + (d.getMonth()+1) + "." + d.getFullYear(); }
+function today(){ const t = new Date(); return new Date(t.getFullYear(), t.getMonth(), t.getDate()); }
+function dueOf(si, sh){
+  const d = parseD(sh.date); if(!d) return null;
+  if(si === 0){ // right after the school year opens: 30 September of the school year that ends with the show
+    const y = d.getMonth() >= 8 ? d.getFullYear() : d.getFullYear() - 1;
+    return new Date(y, 8, 30);
+  }
+  const r = new Date(d); r.setDate(r.getDate() + OFFS[si]); return r;
+}
+function counts(sh){
+  let done = 0, all = 0;
+  const per = STAGES.map((st, si) => {
+    let d = 0; st.tasks.forEach((_, ti) => { if(sh.tasks[tid(si,ti)]?.done) d++; });
+    done += d; all += st.tasks.length; return d;
+  });
+  return {done, all, per};
+}
+function currentStage(sh, c){
+  const i = STAGES.findIndex((st, si) => c.per[si] < st.tasks.length);
+  return i < 0 ? null : i;
+}
+function daysTo(d){ return Math.round((d - today()) / 864e5); }
+
+function render(){
+  renderShows();
+  const sh = show();
+  $("#dock").hidden = !sh;
+  $("#sum").hidden = !sh;
+  if(!sh){ renderSetup(); return; }
+  const c = counts(sh);
+  const cur = currentStage(sh, c);
+  if(openStage === null) openStage = cur ?? 0;
+  const pct = Math.round(100 * c.done / c.all);
+  const sd = parseD(sh.date);
+  const left = sd ? daysTo(sd) : null;
+  const when = sd ? (left > 0 ? "עוד " + left + " ימים" : left === 0 ? "היום!" : "המופע עבר") : "";
+  $("#sum").innerHTML = `<div class="ring" style="--p:${pct}"><b>${pct}%</b></div>
+    <div class="t"><strong>${esc(sh.name)}</strong>${sd ? "מופע ב-" + fmt(sd) + " · " + when : ""}<br>
+    <span>${c.done} מתוך ${c.all} משימות${sh.owner ? " · רכזת: " + esc(sh.owner) : ""}</span></div>
+    <button class="edit" onclick="editShow()">עריכה</button>`;
+
+  let h = installTip();
+  h += `<div class="bar"><div class="seg" role="tablist">
+      <button class="${filter==="all"?"on":""}" onclick="setF('all')">הכול</button>
+      <button class="${filter==="open"?"on":""}" onclick="setF('open')">רק פתוחות</button></div>
+      <span class="next">${cur === null ? "כל המשימות הושלמו" : "השלב הנוכחי: " + (cur+1)}</span></div>`;
+
+  STAGES.forEach((st, si) => {
+    const n = st.tasks.length, d = c.per[si];
+    const due = dueOf(si, sh);
+    let dueCls = "", dueTx = "";
+    if(due){
+      dueTx = (si >= 6 && si <= 8 ? "ב-" : "עד ") + fmt(due);
+      if(d === n){ dueCls = "ok"; dueTx = "הושלם"; }
+      else if(today() > due){ dueCls = "late"; dueTx += " · באיחור"; }
+    }
+    const items = st.tasks.map((t, ti) => {
+      const v = sh.tasks[tid(si,ti)] || {};
+      if(filter === "open" && v.done) return "";
+      const meta = (v.owner || v.note) ? `<div class="meta">${v.owner ? "אחראית: " + esc(v.owner) : ""}${v.owner && v.note ? " · " : ""}${v.note ? `<span class="n">${esc(v.note)}</span>` : ""}</div>` : "";
+      return `<li class="task${v.done?" done":""}" id="t${si}-${ti}">
+        <div class="row">
+          <button class="ck" role="checkbox" aria-checked="${!!v.done}" aria-label="${esc(t)}" onclick="tog(${si},${ti})"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
+          <div class="tx" onclick="tog(${si},${ti})"><div class="l">${esc(t)}</div>${meta}</div>
+          <button class="more" onclick="det(${si},${ti})" aria-label="אחראית והערה" title="אחראית והערה"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="8" r="3.5"/><path d="M3.5 19.5a6.5 6.5 0 0 1 11.6-4"/><path d="M18.5 14v6M15.5 17h6"/></svg></button>
+        </div>
+        <div class="det">
+          <div><label for="o${si}-${ti}">אחראית</label><input id="o${si}-${ti}" value="${esc(v.owner)}" placeholder="שם" oninput="setv(${si},${ti},'owner',this.value)"></div>
+          <div><label for="n${si}-${ti}">הערה</label><input id="n${si}-${ti}" value="${esc(v.note)}" placeholder="למשל: הוזמן, מחכה לאישור" oninput="setv(${si},${ti},'note',this.value)"></div>
+        </div></li>`;
+    }).join("");
+    const isOpen = openStage === si || filter === "open";
+    h += `<section class="stage${isOpen?" open":""}${d===n?" done":""}${si===cur?" cur":""}" id="s${si}">
+      <button class="sh" onclick="tgl(${si})" aria-expanded="${isOpen}">
+        <span class="num">${d===n ? "✓" : si+1}</span>
+        <span class="nm"><h2>${esc(st.name)}</h2>${st.sub ? `<div class="sub">${esc(st.sub)}</div>` : ""}${due ? `<span class="due ${dueCls}">${dueTx}</span>` : ""}</span>
+        <span class="cnt"><b>${d}/${n}</b>משימות</span>
+      </button>
+      <div class="mini"><i style="width:${100*d/n}%"></i></div>
+      <ul class="tasks">${items || (filter==="open" ? '<li class="empty-f">אין משימות פתוחות בשלב הזה.</li>' : "")}</ul>
+    </section>`;
+  });
+  h += `<p class="foot">הסימונים נשמרים רק במכשיר הזה. מתוך תיק ההפקה למופעי סיום.</p>`;
+  $("#main").innerHTML = h;
+}
+
+function renderShows(){
+  let h = S.shows.map(x => `<button class="chip${x.id===S.cur?" on":""}" onclick="pick('${x.id}')">${esc(x.name)}</button>`).join("");
+  if(S.shows.length) h += `<button class="chip add" onclick="newShow()">+ מופע נוסף</button>`;
+  $("#shows").innerHTML = h;
+  $("#shows").hidden = !S.shows.length;
+}
+
+function renderSetup(edit){
+  const sh = edit ? show() : null;
+  $("#main").innerHTML = `<div class="card">
+    <h2>${sh ? "עריכת פרטי המופע" : S.shows.length ? "מופע נוסף" : "מתחילות"}</h2>
+    <p>${sh ? "" : "ממלאות שלושה פרטים, והצ'קליסט נבנה עם תאריכי יעד לכל שלב."}</p>
+    <div class="fld"><label for="fName">שם המרכז או המופע</label><input id="fName" value="${esc(sh?.name)}" placeholder="למשל: מרכז קהילתי נווה צדק" autocomplete="off"></div>
+    <div class="fld"><label for="fDate">תאריך המופע</label><input id="fDate" type="date" value="${esc(sh?.date)}"></div>
+    <div class="fld"><label for="fOwner">רכזת אחראית</label><input id="fOwner" value="${esc(sh?.owner)}" placeholder="שם" autocomplete="off"></div>
+    <button class="btn pri" onclick="saveShow(${sh ? "true" : "false"})">${sh ? "שמירה" : "יצירת הצ'קליסט"}</button>
+    ${sh ? `<div class="row2"><button class="btn sec" onclick="render()">ביטול</button><button class="btn dan" onclick="askDel()">מחיקת המופע</button></div>`
+         : S.shows.length ? `<div class="row2"><button class="btn sec" onclick="render()">ביטול</button></div>` : ""}
+  </div>`;
+  $("#dock").hidden = true;
+}
+
+function saveShow(isEdit){
+  const name = $("#fName").value.trim(), date = $("#fDate").value, owner = $("#fOwner").value.trim();
+  if(!name){ toast("צריך שם למרכז או למופע"); $("#fName").focus(); return; }
+  if(isEdit){ const sh = show(); Object.assign(sh, {name, date, owner}); }
+  else{ const id = "s" + Date.now().toString(36); S.shows.push({id, name, date, owner, tasks:{}}); S.cur = id; openStage = null; }
+  save(); render(); window.scrollTo({top:0, behavior:"smooth"});
+}
+function newShow(){ renderSetup(false); $("#sum").hidden = true; }
+function editShow(){ renderSetup(true); }
+function pick(id){ S.cur = id; openStage = null; save(); render(); }
+function askDel(){
+  dlg(`<h3>למחוק את "${esc(show().name)}"?</h3><p>כל הסימונים של המופע הזה יימחקו מהמכשיר. אי אפשר לשחזר.</p>
+    <div class="row2"><button class="btn sec" onclick="closeDlg()">ביטול</button><button class="btn" style="background:var(--late);color:#fff" onclick="delShow()">מחיקה</button></div>`);
+}
+function delShow(){ S.shows = S.shows.filter(x => x.id !== S.cur); S.cur = S.shows[0]?.id ?? null; save(); closeDlg(); openStage = null; render(); }
+
+function tog(si, ti){
+  const sh = show(), k = tid(si,ti);
+  const v = sh.tasks[k] = sh.tasks[k] || {};
+  v.done = !v.done; if(v.done) v.at = new Date().toISOString();
+  save();
+  const before = counts(sh).per[si];
+  render();
+  if(v.done && before === STAGES[si].tasks.length){ toast("שלב " + (si+1) + " הושלם"); }
+}
+function setv(si, ti, f, val){ const sh = show(), k = tid(si,ti); (sh.tasks[k] = sh.tasks[k] || {})[f] = val.trim(); save(); }
+function det(si, ti){
+  const el = document.getElementById("t" + si + "-" + ti);
+  if(el.classList.contains("det-open")){ render(); return; } // re-render to show the saved owner/note
+  el.classList.add("det-open"); el.querySelector("input").focus();
+}
+function tgl(si){ openStage = openStage === si ? -1 : si; render(); if(openStage === si) document.getElementById("s"+si).scrollIntoView({behavior:"smooth", block:"start"}); }
+function setF(f){ filter = f; render(); }
+
+function waText(){
+  const sh = show(), c = counts(sh), cur = currentStage(sh, c);
+  const sd = parseD(sh.date);
+  let t = "צ'קליסט הפקת מופע סוף שנה\n" + sh.name + (sh.owner ? " (רכזת: " + sh.owner + ")" : "") + "\n";
+  if(sd){ const l = daysTo(sd); t += "מופע: " + fmt(sd) + (l > 0 ? " (עוד " + l + " ימים)" : "") + "\n"; }
+  t += "הושלמו " + c.done + " מתוך " + c.all + " משימות (" + Math.round(100*c.done/c.all) + "%)\n";
+  const late = STAGES.map((st, si) => ({si, due: dueOf(si, sh)})).filter(x => x.due && today() > x.due && c.per[x.si] < STAGES[x.si].tasks.length);
+  if(late.length) t += "שלבים באיחור: " + late.map(x => (x.si+1) + ". " + STAGES[x.si].name).join(", ") + "\n";
+  if(cur !== null){
+    const st = STAGES[cur];
+    t += "\nשלב נוכחי: " + st.name + " (" + c.per[cur] + "/" + st.tasks.length + ")\nפתוח:\n";
+    st.tasks.forEach((x, ti) => { const v = sh.tasks[tid(cur,ti)] || {}; if(!v.done) t += "- " + x + (v.owner ? " (" + v.owner + ")" : "") + "\n"; });
+  } else t += "\nכל המשימות הושלמו.\n";
+  return t.trim();
+}
+$("#waBtn").onclick = () => window.open("https://wa.me/?text=" + encodeURIComponent(waText()), "_blank");
+$("#prBtn").onclick = () => { document.querySelectorAll(".stage").forEach(s => s.classList.add("open")); window.print(); setTimeout(render, 300); };
+
+function dlg(html){ $("#dlgBox").innerHTML = html; $("#dlg").classList.add("on"); }
+function closeDlg(){ $("#dlg").classList.remove("on"); }
+$("#dlg").onclick = e => { if(e.target.id === "dlg") closeDlg(); };
+let tt; function toast(m){ const el = $("#toast"); el.textContent = m; el.classList.add("on"); clearTimeout(tt); tt = setTimeout(() => el.classList.remove("on"), 2200); }
+
+// install to home screen
+let deferred = null;
+window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferred = e; render(); });
+function installTip(){
+  let dismissed = false; try{ dismissed = localStorage.getItem(KEY + "-tip") === "1"; }catch(e){}
+  const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+  if(dismissed || standalone) return "";
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  if(deferred) return `<div class="tip">להוסיף את הצ'קליסט כאייקון במסך הבית?<button onclick="doInstall()">הוספה</button><button onclick="hideTip()" aria-label="סגירה">✕</button></div>`;
+  if(ios) return `<div class="tip">לאייקון במסך הבית: כפתור השיתוף ואז "הוספה למסך הבית".<button onclick="hideTip()" aria-label="סגירה">✕</button></div>`;
+  return "";
+}
+async function doInstall(){ if(!deferred) return; deferred.prompt(); await deferred.userChoice; deferred = null; render(); }
+function hideTip(){ try{ localStorage.setItem(KEY + "-tip", "1"); }catch(e){} render(); }
+
+if("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
+if(!S.cur && S.shows.length) S.cur = S.shows[0].id;
+render();
+</script>
+</body>
+</html>
