@@ -309,17 +309,51 @@ function setF(f){ filter = f; render(); }
 function waText(){
   const sh = show(), c = counts(sh), cur = currentStage(sh, c);
   const sd = parseD(sh.date);
-  let t = "צ'קליסט הפקת מופע סוף שנה\n" + sh.name + (sh.owner ? " (רכזת: " + sh.owner + ")" : "") + "\n";
-  if(sd){ const l = daysTo(sd); t += "מופע: " + fmt(sd) + (l > 0 ? " (עוד " + l + " ימים)" : "") + "\n"; }
-  t += "הושלמו " + c.done + " מתוך " + c.all + " משימות (" + Math.round(100*c.done/c.all) + "%)\n";
-  const late = STAGES.map((st, si) => ({si, due: dueOf(si, sh)})).filter(x => x.due && today() > x.due && c.per[x.si] < STAGES[x.si].tasks.length);
-  if(late.length) t += "שלבים באיחור: " + late.map(x => (x.si+1) + ". " + STAGES[x.si].name).join(", ") + "\n";
+  const pct = Math.round(100 * c.done / c.all);
+  const filled = Math.round(pct / 10);
+  const L = [];
+  L.push("📋 *צ'קליסט הפקת מופע סוף שנה*");
+  L.push("━━━━━━━━━━━━━━");
+  L.push("🏫 *מרכז:* " + sh.name);
+  if(sh.owner) L.push("👤 *רכזת:* " + sh.owner);
+  if(sd){
+    const l = daysTo(sd);
+    L.push("📅 *תאריך המופע:* " + fmt(sd));
+    L.push(l > 0 ? "⏳ נשארו *" + l + " ימים*" : l === 0 ? "🎭 *המופע היום*" : "🎭 המופע התקיים");
+  }
+  L.push("");
+  L.push("📊 *התקדמות: " + pct + "%*");
+  L.push("🟩".repeat(filled) + "⬜".repeat(10 - filled));
+  L.push("✅ הושלמו *" + c.done + "* מתוך " + c.all + " משימות");
+  L.push("");
+  L.push("🗂️ *מצב לפי שלבים*");
+  let lateN = 0;
+  STAGES.forEach((st, si) => {
+    const n = st.tasks.length, d = c.per[si], due = dueOf(si, sh);
+    const late = due && today() > due && d < n;
+    if(late) lateN++;
+    const ic = d === n ? "✅" : late ? "🔴" : d > 0 ? "🟡" : "⚪";
+    L.push(ic + " " + (si + 1) + ". " + st.name + " · " + d + " מתוך " + n + (late ? " · _באיחור_" : ""));
+  });
+  L.push("_✅ הושלם · 🟡 בתהליך · 🔴 באיחור · ⚪ טרם התחיל_");
   if(cur !== null){
-    const st = STAGES[cur];
-    t += "\nשלב נוכחי: " + st.name + " (" + c.per[cur] + "/" + st.tasks.length + ")\nפתוח:\n";
-    st.tasks.forEach((x, ti) => { const v = sh.tasks[tid(cur,ti)] || {}; if(!v.done) t += "- " + x + (v.owner ? " (" + v.owner + ")" : "") + "\n"; });
-  } else t += "\nכל המשימות הושלמו.\n";
-  return t.trim();
+    const st = STAGES[cur], due = dueOf(cur, sh);
+    L.push("");
+    L.push("━━━━━━━━━━━━━━");
+    L.push("📍 *השלב הנוכחי: " + st.name + "*");
+    if(due) L.push("🎯 יעד: " + fmt(due));
+    L.push("");
+    L.push("*נשאר לבצע:*");
+    st.tasks.forEach((x, ti) => {
+      const v = sh.tasks[tid(cur,ti)] || {};
+      if(!v.done) L.push("▫️ " + x + (v.owner ? "  👤 _" + v.owner + "_" : "") + (v.note ? "\n      📝 _" + v.note + "_" : ""));
+    });
+  } else {
+    L.push("");
+    L.push("🎉 *כל המשימות הושלמו*");
+  }
+  if(lateN) { L.push(""); L.push("⚠️ *" + lateN + (lateN === 1 ? " שלב באיחור" : " שלבים באיחור") + "*"); }
+  return L.join("\n");
 }
 $("#waBtn").onclick = () => window.open("https://wa.me/?text=" + encodeURIComponent(waText()), "_blank");
 $("#prBtn").onclick = () => { document.querySelectorAll(".stage").forEach(s => s.classList.add("open")); window.print(); setTimeout(render, 300); };
