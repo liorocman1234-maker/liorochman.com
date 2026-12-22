@@ -243,7 +243,7 @@ async function refreshUnread() {
   const { data } = await sb.rpc('unread_count'); const n = data || 0; if (n === S.unread) return; S.unread = n;
   $$('[data-bell]').forEach(b => { const old = $('.badge', b); if (old) old.remove(); if (n) b.insertAdjacentHTML('beforeend', `<span class="badge num">${n > 9 ? '9+' : n}</span>`); });
 }
-const NICON = { comment: '💬', heart: '🤍', announcement: '📌', answer: '🪷', event: '📅', welcome: '🌱' };
+const NICON = { comment: '💬', heart: '🤍', announcement: '📌', answer: '🪷', event: '📅', welcome: '🌱', application: '🙋' };
 async function notificationsSheet() {
   openSheet(`<div class="row"><h2 class="grow">התראות</h2><button class="btn link" id="n-all">סימון הכל כנקרא</button></div><div id="n-list"><p class="small">טוען…</p></div>`, async () => {
     const { data } = await sb.from('notifications').select('*').order('created_at', { ascending: false }).limit(40);
@@ -258,70 +258,174 @@ async function notificationsSheet() {
       if (link.startsWith('post:')) threadSheet(link.slice(5));
       else if (link === 'question') { libTab = 'rec'; go('library'); setTimeout(askSheet, 400); }
       else if (link === 'event') go('sangha');
+      else if (link === 'applications' && isStaff()) { adminStart = 'app'; if (current === 'admin') VIEWS.admin(); else go('admin'); }
     });
   });
 }
 
-// ---------- AUTH ----------
+// ---------- AUTH + JOINING (v11: a questionnaire, edited by staff, instead of an invite code) ----------
+const PER_GOAL = { '1-2': 3, '3-4': 4, '5+': 5 };
+const DRAFT_KEY = 'sangha-apply-draft';
+const loadDraft = () => { try { return JSON.parse(localStorage.getItem(DRAFT_KEY) || '{}'); } catch (_) { return {}; } };
+const saveDraft = d => { try { localStorage.setItem(DRAFT_KEY, JSON.stringify(d)); } catch (_) {} };
+const authHero = (sub = '') => `<div class="auth-hero"><img src="icons/icon-192.png" alt=""><h1>סנגהה</h1>${sub}</div>`;
+let FORM = null;
+async function loadForm(force) {
+  if (FORM && !force) return FORM;
+  const { data, error } = await sb.rpc('apply_form'); if (error || !data) throw error || new Error('no form');
+  FORM = data; return FORM;
+}
+
 function renderAuth(mode = 'join') {
   nav.hidden = true;
-  view.innerHTML = `<div class="auth-hero"><img src="icons/icon-192.png" alt=""><h1>סנגהה</h1></div>
-  <div class="chips" style="justify-content:center" id="am"><button class="chip" data-v="join" aria-pressed="${mode === 'join'}">הצטרפות</button><button class="chip" data-v="login" aria-pressed="${mode === 'login'}">כבר יש לי חשבון</button></div>
+  if (mode === 'join') return renderApply(true);
+  view.innerHTML = `${authHero()}
+  <div class="chips" style="justify-content:center" id="am"><button class="chip" data-v="join" aria-pressed="false">הצטרפות</button><button class="chip" data-v="login" aria-pressed="true">כבר יש לי חשבון</button></div>
   <form class="card" id="af" novalidate>
-    ${mode === 'join' ? `<label class="field">השם שיופיע בסנגהה<input type="text" id="a-name" autocomplete="given-name" required></label>` : ''}
     <label class="field">אימייל<input type="email" id="a-email" autocomplete="email" inputmode="email" dir="ltr" required></label>
-    <label class="field">סיסמה${mode === 'join' ? ' (לפחות 6 תווים)' : ''}<input type="password" id="a-pass" autocomplete="${mode === 'join' ? 'new-password' : 'current-password'}" dir="ltr" required></label>
-    ${mode === 'join' ? `<label class="field">קוד הזמנה<input type="text" id="a-code" autocomplete="off" dir="ltr" required></label>` : ''}
+    <label class="field">סיסמה<input type="password" id="a-pass" autocomplete="current-password" dir="ltr" required></label>
     <p class="err" id="a-err" hidden></p>
-    <button class="btn block" id="a-btn">${mode === 'join' ? 'הצטרפות לסנגהה' : 'כניסה'}</button>
-    ${mode === 'login' ? `<button type="button" class="btn link" id="a-forgot">שכחתי סיסמה</button>` : ''}
-  </form>
-  <p class="small center">את קוד ההזמנה מקבלים מעדי או מליאור</p>`;
+    <button class="btn block" id="a-btn">כניסה</button>
+    <button type="button" class="btn link" id="a-forgot">שכחתי סיסמה</button>
+  </form>`;
   chipGroup($('#am'), v => renderAuth(v));
   const err = m => { const e = $('#a-err'); e.textContent = m; e.hidden = !m; };
   $('#af').onsubmit = async e => {
     e.preventDefault(); err('');
     const email = $('#a-email').value.trim(), pass = $('#a-pass').value;
-    if (!email || pass.length < 6) return err('צריך אימייל וסיסמה של 6 תווים לפחות');
+    if (!email || !pass) return err('צריך אימייל וסיסמה');
     const btn = $('#a-btn'); btn.disabled = true;
     try {
-      if (mode === 'join') {
-        const name = $('#a-name').value.trim(), code = $('#a-code').value.trim();
-        if (!name || !code) { btn.disabled = false; return err('צריך שם וקוד הזמנה'); }
-        const { data, error } = await sb.auth.signUp({ email, password: pass, options: { data: { display_name: name } } });
-        if (error) { btn.disabled = false; return err(error.message.includes('registered') ? 'האימייל כבר רשום. עברו ל"כבר יש לי חשבון"' : 'ההרשמה לא הצליחה: ' + error.message); }
-        if (!data.session) { btn.disabled = false; return err('נשלח מייל אימות. אחרי האישור חזרו לכאן והיכנסו'); }
-        S.session = data.session;
-        const { data: r } = await sb.rpc('redeem_invite', { p_code: code, p_name: name });
-        await loadProfile();
-        if (r !== 'ok') { toast('קוד ההזמנה לא תקין'); return renderPending(); }
-        await loadCore(); go(S.goal ? 'home' : 'goal');
-        if (S.challenge) setTimeout(welcomeSheet, 900);
-      } else {
-        const { data, error } = await sb.auth.signInWithPassword({ email, password: pass });
-        if (error) { btn.disabled = false; return err('האימייל או הסיסמה לא נכונים'); }
-        S.session = data.session; await boot();
-      }
+      const { data, error } = await sb.auth.signInWithPassword({ email, password: pass });
+      if (error) { btn.disabled = false; return err('האימייל או הסיסמה לא נכונים'); }
+      S.session = data.session; await boot();
     } catch (x) { btn.disabled = false; err('בעיית חיבור. נסו שוב'); }
   };
-  const f = $('#a-forgot');
-  if (f) f.onclick = async () => {
+  $('#a-forgot').onclick = async () => {
     const email = $('#a-email').value.trim(); if (!email) return err('כתבו קודם את האימייל');
     const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname + '#reset' });
     err(error ? 'לא הצלחנו לשלוח מייל איפוס. כתבו לליאור בוואטסאפ ונסדר' : 'שלחנו קישור לאיפוס סיסמה למייל');
   };
 }
-function renderPending() {
+
+// One question card. Used by the questionnaire and by the staff preview.
+function applyQuestionHtml(q, i, cur = {}) {
+  const head = `<h3>${i + 1}. ${esc(q.title)}${q.required ? '' : ' (רשות)'}</h3>${q.help ? `<p class="small">${esc(q.help)}</p>` : ''}`;
+  if (q.type === 'choice') return `<div class="card" data-q="${esc(q.id)}" data-type="choice" data-req="${!!q.required}" data-qmore="${esc(q.more || '')}">${head}
+    <div class="chips" role="group">${(q.options || []).map(o => `<button type="button" class="chip" data-v="${esc(o.v)}" data-ask="${esc(o.ask || '')}" aria-pressed="${cur.v === o.v}">${esc(o.t)}</button>`).join('')}</div>
+    <label class="field" data-more hidden><span data-more-l></span><textarea rows="2">${esc(cur.more || '')}</textarea></label></div>`;
+  return `<div class="card" data-q="${esc(q.id)}" data-type="text" data-req="${!!q.required}">${head}<textarea rows="3" aria-label="${esc(q.title)}">${esc(cur.a || '')}</textarea></div>`;
+}
+// show the follow-up field: the chosen option's own question, else the question's "tell more" line
+function syncMore(card) {
+  const f = $('[data-more]', card); if (!f) return;
+  const c = $('.chip[aria-pressed="true"]', card), ask = c ? c.dataset.ask : '', qm = card.dataset.qmore;
+  f.hidden = !(ask || qm); $('[data-more-l]', card).textContent = ask || (qm ? qm + ' (רשות)' : '');
+}
+function bindQuestions(root, onChange) {
+  $$('[data-type="choice"]', root).forEach(card => { chipGroup($('.chips', card), () => { syncMore(card); onChange && onChange(); }); syncMore(card); });
+}
+function readQuestions(root) {
+  const q = {};
+  $$('[data-q]', root).forEach(card => {
+    if (card.dataset.type === 'choice') { const c = $('.chip[aria-pressed="true"]', card), m = $('[data-more]', card);
+      if (c) q[card.dataset.q] = { v: c.dataset.v, more: m && !m.hidden ? $('textarea', m).value.trim() : '' }; }
+    else { const a = $('textarea', card).value.trim(); if (a) q[card.dataset.q] = { a }; }
+  });
+  return q;
+}
+
+// The questionnaire. withAccount = a new visitor (name, email, password at the end);
+// otherwise a signed-in person who is still waiting and has not sent it yet.
+async function renderApply(withAccount) {
   nav.hidden = true;
-  view.innerHTML = `<div class="auth-hero"><img src="icons/icon-192.png" alt=""><h1>כמעט בפנים</h1><p class="small">כדי להיכנס לסנגהה צריך קוד הזמנה</p></div>
-  <form class="card" id="pf"><label class="field">קוד הזמנה<input type="text" id="p-code" dir="ltr" autocomplete="off"></label>
-  <p class="err" id="p-err" hidden></p><button class="btn block">כניסה</button></form>
-  <button class="btn link" id="p-out">התנתקות</button>`;
-  $('#pf').onsubmit = async e => {
-    e.preventDefault(); const { data } = await sb.rpc('redeem_invite', { p_code: $('#p-code').value, p_name: (S.profile && S.profile.display_name) || '' });
-    if (data !== 'ok') { const er = $('#p-err'); er.textContent = 'הקוד לא תקין'; er.hidden = false; return; }
-    await boot();
+  view.innerHTML = authHero('<p class="small">טוען…</p>');
+  let f;
+  try { f = await loadForm(); }
+  catch (e) { console.error(e); view.innerHTML = `${authHero()}<div class="card"><p>לא הצלחנו לטעון. בדקו את החיבור ונסו שוב.</p><button class="btn" onclick="location.reload()">רענון</button></div>`; return; }
+  const d = loadDraft(), dq = d.q || {};
+  view.innerHTML = `${authHero()}
+  ${withAccount ? `<div class="chips" style="justify-content:center" id="am"><button class="chip" data-v="join" aria-pressed="true">הצטרפות</button><button class="chip" data-v="login" aria-pressed="false">כבר יש לי חשבון</button></div>` : ''}
+  <form class="stack" id="qf" novalidate>
+    ${f.intro ? `<div class="card gold"><p style="white-space:pre-line;margin:0">${esc(f.intro)}</p></div>` : ''}
+    ${(f.questions || []).map((q, i) => applyQuestionHtml(q, i, dq[q.id])).join('')}
+    <div class="card">
+      ${withAccount ? `<label class="field">השם שיופיע בסנגהה<input type="text" id="a-name" autocomplete="given-name" value="${esc(d.name || '')}"></label>
+      <label class="field">אימייל<input type="email" id="a-email" autocomplete="email" inputmode="email" dir="ltr" value="${esc(d.email || '')}"></label>
+      <label class="field">סיסמה (לפחות 6 תווים)<input type="password" id="a-pass" autocomplete="new-password" dir="ltr"></label>`
+      : `<label class="field">השם שיופיע בסנגהה<input type="text" id="a-name" autocomplete="given-name" value="${esc(d.name || (S.profile && S.profile.display_name) || '')}"></label>`}
+      <div style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);opacity:0;pointer-events:none" aria-hidden="true"><label>אתר<input type="text" id="a-web" tabindex="-1" autocomplete="off"></label></div>
+      <label class="check" id="w-consent"><input type="checkbox" id="q-consent"> התשובות נקראות רק על ידי עדי, גליה וליאור, לא נראות לחברי הסנגהה, ונמחקות אחרי 12 חודשים.</label>
+      <p class="err" id="a-err" hidden></p>
+      <button class="btn block" id="a-btn">שליחה לעדי</button>
+      ${withAccount ? '' : '<button type="button" class="btn link" id="p-out">התנתקות</button>'}
+    </div>
+  </form>`;
+  if (withAccount) chipGroup($('#am'), v => renderAuth(v));
+  const read = () => {
+    const v = id => { const el = $('#' + id); return el ? el.value.trim() : ''; };
+    return { q: readQuestions($('#qf')), name: v('a-name'), email: v('a-email') };
   };
+  bindQuestions($('#qf'), () => saveDraft(read()));
+  $('#qf').addEventListener('input', () => saveDraft(read()));
+  if ($('#p-out')) $('#p-out').onclick = signOut;
+  const err = (m, at) => { const e = $('#a-err'); e.textContent = m; e.hidden = !m; if (at) at.scrollIntoView({ behavior: 'smooth', block: 'center' }); };
+  $('#qf').onsubmit = async e => {
+    e.preventDefault(); err('');
+    const a = read(), btn = $('#a-btn');
+    const cards = $$('[data-q]', $('#qf'));
+    for (let i = 0; i < cards.length; i++) {
+      const c = cards[i], ans = a.q[c.dataset.q];
+      if (c.dataset.req === 'true' && (!ans || (c.dataset.type === 'text' && ans.a.length < 2)))
+        return err(c.dataset.type === 'choice' ? `בשאלה ${i + 1} צריך לבחור אחת מהאפשרויות` : `שאלה ${i + 1} חשובה לעדי. כמה מילים מספיקות`, c);
+    }
+    if (!a.name) return err('צריך שם שיופיע בסנגהה');
+    if (!$('#q-consent').checked) return err('צריך לסמן את האישור', $('#w-consent'));
+    if ($('#a-web').value) return applyStatus({ status: 'new' }); // bot trap: look done, send nothing
+    btn.disabled = true;
+    try {
+      if (withAccount) {
+        const pass = $('#a-pass').value;
+        if (!a.email || pass.length < 6) { btn.disabled = false; return err('צריך אימייל וסיסמה של 6 תווים לפחות'); }
+        const { data, error } = await sb.auth.signUp({ email: a.email, password: pass, options: { data: { display_name: a.name } } });
+        if (error) { btn.disabled = false; return err(error.message.includes('registered') ? 'האימייל כבר רשום. עברו ל"כבר יש לי חשבון". התשובות שלך שמורות' : 'ההרשמה לא הצליחה: ' + error.message); }
+        if (!data.session) { btn.disabled = false; return err('נשלח מייל אימות. אחרי האישור חזרו לכאן והיכנסו. התשובות שלך שמורות'); }
+        S.session = data.session;
+      }
+      const { data: r, error } = await sb.rpc('submit_application', { p_answers: { q: a.q, consent: true }, p_name: a.name });
+      if (error) throw error;
+      if (r === 'busy') { btn.disabled = false; return err('יש עומס רגעי. נסו שוב בעוד כמה דקות, התשובות שמורות'); }
+      if (r === 'already_member') return boot();
+      if (r === 'missing') { btn.disabled = false; FORM = null; return err('השאלון התעדכן הרגע. רעננו את הדף, התשובות שמורות'); }
+      if (r !== 'ok' && r !== 'approved' && r !== 'declined') { btn.disabled = false; return err('חסר משהו בתשובות. בדקו ונסו שוב'); }
+      const per = a.q.per && PER_GOAL[a.q.per.v];
+      try { localStorage.removeItem(DRAFT_KEY); if (per) localStorage.setItem('sangha-per', String(per)); } catch (_) {}
+      await loadProfile(); renderPending();
+    } catch (x) { console.error(x); btn.disabled = false; err('בעיית חיבור. נסו שוב, התשובות שמורות'); }
+  };
+}
+
+async function renderPending() {
+  nav.hidden = true;
+  view.innerHTML = `${authHero('<p class="small">טוען…</p>')}`;
+  let app = null;
+  try { const { data, error } = await sb.rpc('my_application'); if (error) throw error; app = data; }
+  catch (e) { console.error(e); view.innerHTML = `${authHero()}<div class="card"><p>לא הצלחנו לטעון. בדקו את החיבור ונסו שוב.</p><button class="btn" onclick="location.reload()">רענון</button></div>`; return; }
+  if (!app) return renderApply(false);
+  applyStatus(app);
+}
+function applyStatus(app) {
+  nav.hidden = true;
+  const T = {
+    new: 'תודה ♥️ קיבלתי.\nאקרא ואחזור אלייך בימים הקרובים. ברגע שאאשר, הסנגהה תיפתח לך כאן.',
+    talk: 'תודה ♥️ קראתי, ואשמח שנדבר לפני שנתחיל.\nאצור איתך קשר בקרוב.',
+    declined: 'תודה על הפתיחות ♥️\nכרגע הסנגהה לא מתאימה לשלב הזה. אם תרצה.י, נשמח לדבר על זה.'
+  };
+  view.innerHTML = `${authHero()}
+  <div class="card gold"><p style="white-space:pre-line;margin:0">${esc(T[app.status] || T.new)}</p><p style="margin:12px 0 0">באהבה, עדי 🧘‍♀️</p></div>
+  ${app.status === 'declined' ? '' : '<button class="btn block" id="p-check">לבדוק שוב</button>'}
+  <button class="btn link" id="p-out">התנתקות</button>`;
+  if ($('#p-check')) $('#p-check').onclick = () => boot();
   $('#p-out').onclick = signOut;
 }
 async function signOut() { await sb.auth.signOut(); S.session = null; S.profile = null; S.convo = null; location.hash = ''; renderAuth('login'); }
@@ -351,7 +455,8 @@ function groupsHtml() {
 }
 VIEWS.goal = async function () {
   const cur = S.personal, preset = [21, 40, 66, 100];
-  const pick = { days: cur ? cur.days_target : 40, per: cur ? cur.per_week : 5, min: cur ? cur.min_minutes : 15 };
+  let perHint = 0; try { perHint = +localStorage.getItem('sangha-per') || 0; } catch (_) {}
+  const pick = { days: cur ? cur.days_target : 40, per: cur ? cur.per_week : (perHint || 5), min: cur ? cur.min_minutes : 15 };
   const custom = !preset.includes(pick.days);
   view.innerHTML = `${header('בוחרים מסע', S.goal ? 'המסעות שלי' : 'צעד ראשון')}
   ${challengeJustEnded() && !S.goal ? `<div class="banner" id="ch-ended"><h3>סיימנו את האתגר 🌳</h3><p class="small" style="color:var(--ink-2)">מזל טוב. ימי התרגול והזרע נשארים איתך, ומכאן בוחרים איך ממשיכים.</p></div>`
@@ -1189,14 +1294,17 @@ function deleteEvent(e) {
 }
 
 // ---------- ADMIN (facilitator) ----------
+let adminStart = 'app';
 VIEWS.admin = async function () {
   view.innerHTML = `<div class="row"><button class="btn link" data-go="home">→ חזרה</button></div><h1>ניהול</h1>
-  <div class="chips scroll" id="ad-t">${[['rec', 'הקלטה'], ['post', 'הודעה'], ['ev', 'אירוע'], ['read', 'קריאה'], ['q', 'שאלות'], ['season', 'מסע קבוצתי'], ['quote', 'משפט'], ['rep', 'דיווחים'], ['set', 'הגדרות'], ['mem', 'חברים']].map(([k, t], i) => `<button class="chip" data-v="${k}" aria-pressed="${i === 0}">${t}</button>`).join('')}</div>
+  <div class="chips scroll" id="ad-t">${[['app', 'בקשות הצטרפות'], ['form', 'שאלון'], ['rec', 'הקלטה'], ['post', 'הודעה'], ['ev', 'אירוע'], ['read', 'קריאה'], ['q', 'שאלות'], ['season', 'מסע קבוצתי'], ['quote', 'משפט'], ['rep', 'דיווחים'], ['set', 'הגדרות'], ['mem', 'חברים']].map(([k, t], i) => `<button class="chip" data-v="${k}" aria-pressed="${k === adminStart}">${t}</button>`).join('')}</div>
   <div id="ad-body" class="stack"></div>`;
-  bindGo(); chipGroup($('#ad-t'), adminTab); adminTab('rec');
+  bindGo(); chipGroup($('#ad-t'), adminTab); adminTab(adminStart); adminStart = 'app';
 };
 async function adminTab(t) {
   const b = $('#ad-body'); const uid = S.session.user.id;
+  if (t === 'app') return applicationsTab(b);
+  if (t === 'form') return formEditorTab(b);
   if (t === 'rec') {
     b.innerHTML = `<div class="card"><h3>הקלטה חדשה</h3>
       <label class="field">כותרת<input type="text" id="r-title" placeholder="התבוננות בצ׳אקרות"></label>
@@ -1298,6 +1406,79 @@ async function adminTab(t) {
     b.innerHTML = `<div class="card"><span class="small">${(data || []).filter(x => x.role !== 'pending').length} חברים</span><div class="tablewrap"><table class="admin">${(data || []).map(m => `<tr><td>${esc(m.display_name || '·')}</td><td>${admin && m.id !== uid ? `<select data-role="${m.id}">${['pending', 'member', 'facilitator', 'admin'].map(r => `<option value="${r}" ${r === m.role ? 'selected' : ''}>${{ pending: 'ממתין', member: 'חבר', facilitator: 'מנחה', admin: 'מנהל' }[r]}</option>`).join('')}</select>` : { pending: 'ממתין', member: 'חבר', facilitator: 'מנחה', admin: 'מנהל' }[m.role]}</td></tr>`).join('')}</table></div></div>`;
     $$('[data-role]').forEach(s => s.onchange = async () => { await guard(sb.rpc('set_member_role', { p_id: s.dataset.role, p_role: s.value })); toast('עודכן'); });
   }
+}
+async function applicationsTab(b) {
+  b.innerHTML = '<p class="small">טוען…</p>';
+  const list = (await guard(sb.rpc('staff_applications'))) || [];
+  const ST = { new: 'חדשה', talk: 'לדבר קודם', approved: 'אושר/ה', declined: 'לא הפעם' };
+  const row = (q, v) => v ? `<div style="margin-top:10px"><span class="small">${esc(q)}</span><p style="margin:2px 0 0;white-space:pre-wrap">${esc(v)}</p></div>` : '';
+  b.innerHTML = list.length ? `<p class="small">רק עדי, גליה וליאור רואים את המסך הזה. התשובות נמחקות אחרי 12 חודשים.</p>` + list.map(x => { const items = (x.answers && x.answers.items) || []; return `<div class="card${x.status === 'new' ? ' gold' : ''}" data-app="${esc(x.id)}">
+    <div class="row"><h3 class="grow">${esc(x.display_name || 'בלי שם')}</h3><span class="kind">${ST[x.status] || ''}</span></div>
+    <div class="small">${ago(x.created_at)}${x.email ? ` · <a href="mailto:${esc(x.email)}" dir="ltr" style="color:inherit">${esc(x.email)}</a>` : ''}${x.decided_by ? ` · ${esc(ST[x.status])} על ידי ${esc(x.decided_by)}` : ''}</div>
+    ${items.map(i => row(i.q, i.a) + (i.more ? row(i.more_q || 'עוד', i.more) : '')).join('')}
+    ${x.status === 'approved' ? '' : `<div class="row wrap" style="margin-top:12px"><button class="btn small" data-d="approved">לאשר</button>${x.status === 'talk' ? '' : '<button class="btn small ghost" data-d="talk">לדבר קודם</button>'}${x.status === 'declined' ? '' : '<button class="btn link" data-d="declined">לא הפעם</button>'}</div>`}</div>`; }).join('')
+    : '<div class="card soft"><p class="small">אין בקשות הצטרפות כרגע.</p></div>';
+  $$('[data-app]', b).forEach(c => $$('[data-d]', c).forEach(btn => btn.onclick = async () => {
+    const st = btn.dataset.d, name = $('h3', c).textContent;
+    const go2 = async () => { $$('button', c).forEach(x => x.disabled = true);
+      try { await guard(sb.rpc('decide_application', { p_id: c.dataset.app, p_status: st })); toast(st === 'approved' ? 'אושר/ה. ההודעה תחכה באפליקציה' : 'עודכן'); applicationsTab(b); }
+      catch (e) { $$('button', c).forEach(x => x.disabled = false); } };
+    if (st === 'approved') go2(); else confirmSheet(st === 'talk' ? `לסמן את ${name} כ"לדבר קודם"? אפשר לכתוב במייל שמופיע בכרטיס` : `לסמן את ${name} כ"לא הפעם"? אפשר לשנות לאישור גם אחר כך`, go2);
+  }));
+}
+
+// staff edit the questionnaire: add, remove, reorder, reword. Saved answers keep the wording they were given with.
+async function formEditorTab(b) {
+  b.innerHTML = '<p class="small">טוען…</p>';
+  const ed = JSON.parse(JSON.stringify(await loadForm(true)));
+  const SAVE_MSG = { no_questions: 'צריך לפחות שאלה אחת', empty_title: 'לכל שאלה צריך ניסוח', few_options: 'לשאלת בחירה צריך לפחות 2 אפשרויות',
+    too_many: 'אפשר עד 15 שאלות', too_many_options: 'אפשר עד 12 אפשרויות בשאלה', bad: 'משהו בשאלון לא תקין' };
+  let dirty = false;
+  const draw = () => {
+    b.innerHTML = `<div class="card soft"><p class="small" style="margin:0">כאן משנים את השאלון שמצטרפים חדשים ממלאים. השינוי עולה מיד אחרי "שמירה". תשובות שכבר נשלחו נשארות עם הניסוח המקורי.</p></div>
+    <div class="card"><h3>פתיח</h3><textarea id="fe-intro" rows="6">${esc(ed.intro || '')}</textarea></div>
+    ${ed.questions.map((q, i) => `<div class="card" data-fe="${i}">
+      <div class="row"><b class="grow">שאלה ${i + 1}</b>
+        <button type="button" class="icon-btn" data-up ${i ? '' : 'disabled'} aria-label="למעלה">↑</button><button type="button" class="icon-btn" data-down ${i < ed.questions.length - 1 ? '' : 'disabled'} aria-label="למטה">↓</button>
+        <button type="button" class="btn link" data-qdel>מחיקה</button></div>
+      <label class="field">השאלה<input type="text" data-k="title" value="${esc(q.title)}"></label>
+      <label class="field">הסבר קטן מתחת (רשות)<input type="text" data-k="help" value="${esc(q.help || '')}"></label>
+      <div class="chips" data-type>${[['choice', 'בחירה מכפתורים'], ['text', 'תשובה חופשית']].map(([k, t]) => `<button type="button" class="chip" data-v="${k}" aria-pressed="${q.type === k}">${t}</button>`).join('')}</div>
+      <label class="check"><input type="checkbox" data-k="required" ${q.required ? 'checked' : ''}> שאלת חובה</label>
+      ${q.type === 'choice' ? `<span class="small">אפשרויות (לכל אחת אפשר להוסיף שאלת המשך, למשל "מאיזה מחזור?")</span>
+        ${(q.options || []).map((o, j) => `<div class="row" data-opt="${j}"><input type="text" class="grow" data-o="t" value="${esc(o.t)}" aria-label="אפשרות ${j + 1}"><input type="text" class="grow" data-o="ask" value="${esc(o.ask || '')}" placeholder="שאלת המשך (רשות)" aria-label="שאלת המשך"><button type="button" class="btn link" data-odel aria-label="מחיקת אפשרות">✕</button></div>`).join('')}
+        <button type="button" class="btn link" data-oadd>+ אפשרות</button>
+        <label class="field">שדה "רוצה להרחיב?" מתחת לכפתורים (רשות)<input type="text" data-k="more" value="${esc(q.more || '')}"></label>` : ''}
+    </div>`).join('')}
+    <button type="button" class="btn ghost block" id="fe-add">+ שאלה חדשה</button>
+    <p class="err" id="fe-err" hidden></p>
+    <div class="row"><button type="button" class="btn grow" id="fe-save">שמירה</button><button type="button" class="btn ghost" id="fe-view">איך זה נראה</button></div>`;
+    $('#fe-intro').oninput = e => { ed.intro = e.target.value; dirty = true; };
+    $$('[data-fe]', b).forEach(card => {
+      const i = +card.dataset.fe, q = ed.questions[i];
+      $$('[data-k]', card).forEach(inp => inp.oninput = inp.onchange = () => { q[inp.dataset.k] = inp.type === 'checkbox' ? inp.checked : inp.value; dirty = true; });
+      $$('[data-opt]', card).forEach(r => $$('[data-o]', r).forEach(inp => inp.oninput = () => { q.options[+r.dataset.opt][inp.dataset.o] = inp.value; dirty = true; }));
+      chipGroup($('[data-type]', card), v => { q.type = v; if (v === 'choice' && !(q.options || []).length) q.options = [{ t: '' }, { t: '' }]; dirty = true; draw(); });
+      const move = d => { const t = ed.questions.splice(i, 1)[0]; ed.questions.splice(i + d, 0, t); dirty = true; draw(); };
+      $('[data-up]', card).onclick = () => move(-1); $('[data-down]', card).onclick = () => move(1);
+      $('[data-qdel]', card).onclick = () => confirmSheet(`למחוק את שאלה ${i + 1}? אפשר לבטל עד שלוחצים "שמירה"`, async () => { ed.questions.splice(i, 1); dirty = true; draw(); });
+      $$('[data-odel]', card).forEach(x => x.onclick = () => { q.options.splice(+x.closest('[data-opt]').dataset.opt, 1); dirty = true; draw(); });
+      const oa = $('[data-oadd]', card); if (oa) oa.onclick = () => { q.options.push({ t: '' }); dirty = true; draw(); $$('[data-o="t"]', $(`[data-fe="${i}"]`, b)).pop().focus(); };
+    });
+    $('#fe-add').onclick = () => { ed.questions.push({ title: '', help: '', type: 'text', required: false, more: '', options: [] }); dirty = true; draw(); $(`[data-fe="${ed.questions.length - 1}"] [data-k="title"]`, b).focus(); };
+    $('#fe-view').onclick = () => openSheet(`<h2>כך יראו מצטרפים חדשים</h2>${ed.intro ? `<div class="card gold"><p style="white-space:pre-line;margin:0">${esc(ed.intro)}</p></div>` : ''}
+      <div class="stack" id="fe-prev">${ed.questions.filter(q => q.title.trim()).map((q, i) => applyQuestionHtml({ ...q, options: (q.options || []).filter(o => (o.t || '').trim()) }, i)).join('')}</div><button class="btn block" id="fe-close">סגירה</button>`,
+      () => { bindQuestions($('#fe-prev')); $('#fe-close').onclick = closeSheet; });
+    $('#fe-save').onclick = async () => {
+      const e = $('#fe-err'), btn = $('#fe-save'); e.hidden = true; btn.disabled = true;
+      try {
+        const r = await guard(sb.rpc('save_apply_form', { p_form: ed }));
+        if (r !== 'ok') { e.textContent = SAVE_MSG[r] || 'השמירה לא הצליחה'; e.hidden = false; btn.disabled = false; return; }
+        dirty = false; FORM = null; toast('השאלון נשמר. מצטרפים חדשים יראו אותו מעכשיו'); formEditorTab(b);
+      } catch (x) { btn.disabled = false; }
+    };
+  };
+  draw();
 }
 function ilLocalToIso(local) {
   // interpret "YYYY-MM-DDTHH:MM" as Israel wall time

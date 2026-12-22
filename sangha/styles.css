@@ -212,3 +212,4 @@ article[data-reading] h3{overflow-wrap:anywhere}
   .home-hero .bignum{font-size:30px}
   .home-hero+#practice{padding:12px;gap:6px}
 }
+.icon-btn:disabled{opacity:.35;cursor:default}
