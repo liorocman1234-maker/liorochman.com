@@ -31,7 +31,7 @@ function ago(ts) {
   if (h < 24) return h === 1 ? 'לפני שעה' : `לפני ${h} שעות`; const d = Math.round(h / 24); return d === 1 ? 'אתמול' : `לפני ${d} ימים`;
 }
 function liveInfo() {
-  const st = S.settings || {}; const [lh, lm] = String(st.live_time || '05:30').split(':').map(Number);
+  const st = S.settings || {}; const [lh, lm] = String(st.live_time || '06:00').split(':').map(Number);
   const liveMin = lh * 60 + lm, dur = st.live_minutes || 60, days = st.live_days || [0, 1, 2, 3, 4];
   const n = ilParts(), nowMin = n.h * 60 + n.m;
   if (days.includes(n.wd) && nowMin >= liveMin - 10 && nowMin < liveMin + dur) return { now: true, minutes: 0 };
@@ -109,6 +109,8 @@ function challengeNow() {
   return { challenge: true, title: S.settings.challenge_title || 'האתגר של הסנגהה', dates, end, start_date: dates[0],
     day: dates.filter(d => d <= t).length, rest: !isChDay(t), last: t === end, days_target: dates.length, per_week: 5, min_minutes: 10 };
 }
+// only people who practiced during the challenge get the 'we finished' banner (new members joined after it)
+const wasInChallenge = () => { const d = challengeDates(); return !!d.length && S.mine.some(p => p.day >= d[0] && p.day <= d[d.length - 1]); };
 function challengeJustEnded() {
   const end = challengeDates().pop();
   return !!end && end < today() && daysBetween(end, today()) <= 21;
@@ -459,10 +461,10 @@ VIEWS.goal = async function () {
   const pick = { days: cur ? cur.days_target : 40, per: cur ? cur.per_week : (perHint || 5), min: cur ? cur.min_minutes : 15 };
   const custom = !preset.includes(pick.days);
   view.innerHTML = `${header('בוחרים מסע', S.goal ? 'המסעות שלי' : 'צעד ראשון')}
-  ${challengeJustEnded() && !S.goal ? `<div class="banner" id="ch-ended"><h3>סיימנו את האתגר 🌳</h3><p class="small" style="color:var(--ink-2)">מזל טוב. ימי התרגול והזרע נשארים איתך, ומכאן בוחרים איך ממשיכים.</p></div>`
+  ${challengeJustEnded() && !S.goal && wasInChallenge() ? `<div class="banner" id="ch-ended"><h3>סיימנו את האתגר 🌳</h3><p class="small" style="color:var(--ink-2)">מזל טוב. ימי התרגול והזרע נשארים איתך, ומכאן בוחרים איך ממשיכים.</p></div>`
     : S.challenge ? `<p class="small">המסע החדש יתחיל מחר, אחרי היום האחרון של האתגר.</p>` : ''}
-  <p style="color:var(--ink-2)">אפשר לבחור מסע אישי, להצטרף למסע של הסנגהה, או גם וגם.</p>
-  <div class="chips" id="g-kind"><button class="chip" data-v="personal" aria-pressed="${goalTab === 'personal'}">המסע האישי שלי</button><button class="chip" data-v="group" aria-pressed="${goalTab === 'group'}">מסע קבוצתי</button></div>
+  ${openSeasons().length ? '<p style="color:var(--ink-2)">אפשר לבחור מסע אישי, להצטרף למסע של הסנגהה, או גם וגם.</p>' : '<p style="color:var(--ink-2)">המסע שלך: כמה ימים, באיזה קצב וכמה דקות. התרגול בזום משותף לכולנו, ואפשר לשנות כאן הכל בכל זמן.</p>'}
+  ${openSeasons().length ? `<div class="chips" id="g-kind"><button class="chip" data-v="personal" aria-pressed="${goalTab === 'personal'}">המסע האישי שלי</button><button class="chip" data-v="group" aria-pressed="${goalTab === 'group'}">מסע קבוצתי</button></div>` : ''}
   <div class="stack" id="g-personal" ${goalTab === 'personal' ? '' : 'hidden'}>
     <div class="card"><h3>כמה ימי תרגול?</h3><div class="chips" id="g-days">${preset.map(d => `<button class="chip" data-v="${d}" aria-pressed="${d === pick.days}">${d}</button>`).join('')}<button class="chip" data-v="x" aria-pressed="${custom}">מספר אישי</button></div>
       <input type="number" id="g-days-x" min="3" max="1000" placeholder="כמה ימים מתאים לך?" value="${custom ? pick.days : ''}" ${custom ? '' : 'hidden'}></div>
@@ -475,7 +477,8 @@ VIEWS.goal = async function () {
   <div class="stack" id="g-group" ${goalTab === 'group' ? '' : 'hidden'}>${groupsHtml()}</div>
   ${S.goal ? `<button class="btn link" data-go="journey">חזרה</button>` : ''}`;
   bindGo();
-  chipGroup($('#g-kind'), v => { goalTab = v; $('#g-personal').hidden = v !== 'personal'; $('#g-group').hidden = v !== 'group'; });
+  if (!openSeasons().length) goalTab = 'personal';
+  if ($('#g-kind')) chipGroup($('#g-kind'), v => { goalTab = v; $('#g-personal').hidden = v !== 'personal'; $('#g-group').hidden = v !== 'group'; });
   const grace = () => $('#g-grace').textContent = pick.per === 7 ? 'בלי ימי מנוחה מתוכננים. גם יום שמפספסים לא מוחק כלום.' : `${7 - pick.per} ימי מנוחה בשבוע לא שוברים את הרצף.`;
   grace();
   chipGroup($('#g-days'), v => { $('#g-days-x').hidden = v !== 'x'; if (v !== 'x') pick.days = +v; else { pick.days = +$('#g-days-x').value || 0; $('#g-days-x').focus(); } });
@@ -534,7 +537,7 @@ VIEWS.home = async function () {
 
   <div class="card"><div class="row"><div class="grow">
     <span class="eyebrow">${live && live.now ? 'עכשיו בזום' : 'התרגול המשותף הבא'}</span>
-    <h3>${live ? (live.now ? 'יושבים יחד עכשיו' : `${live.d === 0 ? 'היום' : live.d === 1 ? 'מחר' : 'יום ' + DAYNAMES[live.wd]} · ${esc(String(st.live_time || '05:30').slice(0, 5))}`) : 'אין תרגול מתוכנן'}</h3>
+    <h3>${live ? (live.now ? 'יושבים יחד עכשיו' : `${live.d === 0 ? 'היום' : live.d === 1 ? 'מחר' : 'יום ' + DAYNAMES[live.wd]} · ${esc(String(st.live_time || '06:00').slice(0, 5))}`) : 'אין תרגול מתוכנן'}</h3>
     <span class="small" id="live-sub">${live && !live.now ? fmtUntil(live.minutes) : ''}</span></div>
     ${st.zoom_url ? `<a class="btn ${live && live.now ? '' : 'ghost'}" id="zoom" href="${esc(st.zoom_url)}" target="_blank" rel="noopener">הצטרפות</a>` : ''}</div></div>
 
@@ -755,7 +758,7 @@ VIEWS.journey = async function () {
     <div class="dots">${dots}</div>
     <span class="small">${done < half ? `האמצע ביום ${half}. שם המוטיבציה נוטה לרדת, וזה טבעי.` : done < g.days_target ? 'עברת את האמצע. מכאן זה נהיה שלך.' : 'השלמת את היעד 🌳'}</span></div>
   ${journeyCards()}
-  <div class="row wrap">${S.personal ? '' : '<button class="btn ghost grow" data-journey="personal">הוספת מסע אישי</button>'}<button class="btn ghost grow" data-journey="group">מסע קבוצתי</button></div>
+  <div class="row wrap">${S.personal ? '' : '<button class="btn ghost grow" data-journey="personal">הוספת מסע אישי</button>'}${openSeasons().length ? '<button class="btn ghost grow" data-journey="group">מסע קבוצתי</button>' : ''}</div>
   ${seedCard()}
   <div class="card soft"><h3>יום שפספסת לא מוחק כלום</h3><p class="small" style="line-height:1.7">כל יום שישבת נשאר כאן. ${g.per_week < 7 ? `${7 - g.per_week} ימי מנוחה בשבוע הם חלק מהתוכנית.` : ''} חמלה היא חלק מהתרגול.</p></div>
   ${recentCard()}`;
@@ -1392,7 +1395,7 @@ async function adminTab(t) {
   } else if (t === 'set') {
     const st = S.settings || {};
     b.innerHTML = `<div class="card"><h3>התרגול המשותף</h3><label class="field">קישור זום קבוע<input type="url" id="z-u" dir="ltr" value="${esc(st.zoom_url || '')}"></label>
-      <div class="row"><label class="field grow">שעה<input type="time" id="z-t" value="${esc(String(st.live_time || '05:30').slice(0, 5))}"></label><label class="field" style="width:110px">דקות<input type="number" id="z-m" value="${st.live_minutes || 60}"></label></div>
+      <div class="row"><label class="field grow">שעה<input type="time" id="z-t" value="${esc(String(st.live_time || '06:00').slice(0, 5))}"></label><label class="field" style="width:110px">דקות<input type="number" id="z-m" value="${st.live_minutes || 60}"></label></div>
       <span class="small">ימים</span><div class="chips" id="z-d">${DAYNAMES.map((d, i) => `<button class="chip" data-v="${i}" aria-pressed="${(st.live_days || []).includes(i)}">${d}</button>`).join('')}</div>
       <label class="field">שם המנחה<input type="text" id="z-n" value="${esc(st.facilitator_name || '')}"></label>
       <label class="field">קישור לקבוצת הוואטסאפ (יופיע בסנגהה)<input type="url" id="z-w" dir="ltr" value="${esc(st.whatsapp_url || '')}"></label><label class="field">קישור לדאנה בפייבוקס<input type="url" id="z-dn" dir="ltr" value="${esc(st.dana_url || '')}"></label><button class="btn block" id="z-s">שמירה</button></div>`;
