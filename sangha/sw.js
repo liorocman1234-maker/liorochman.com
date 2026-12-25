@@ -1,6 +1,6 @@
 ﻿// App-shell cache: the app opens offline; data needs a connection.
-const CACHE = 'sangha-v12';
-const SHELL = ['./', './index.html', './styles.css?v=12', './app.js?v=12', './config.js?v=12',
+const CACHE = 'sangha-v13';
+const SHELL = ['./', './index.html', './styles.css?v=13', './app.js?v=13', './config.js?v=13',
   './manifest.webmanifest', './icons/icon-192.png', './icons/apple-touch-icon.png', './icons/hero-v3.jpg'];
 
 self.addEventListener('install', e => {
@@ -16,7 +16,7 @@ self.addEventListener('fetch', e => {
   if (u.origin === location.origin) {
     // network first for the shell so updates arrive, cache as fallback
     e.respondWith(fetch(e.request).then(r => {
-      const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); return r;
+      if (r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); } return r;
     }).catch(() => caches.match(e.request).then(r => r || caches.match('./index.html'))));
   } else if (u.hostname.endsWith('fonts.gstatic.com') || u.hostname.endsWith('fonts.googleapis.com') || u.hostname === 'cdn.jsdelivr.net') {
     e.respondWith(caches.match(e.request).then(r => r || fetch(e.request).then(res => {

@@ -62,24 +62,47 @@ function stageSvg(i) {
 // ---------- ui helpers ----------
 let toastT;
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 2600); }
+// An open sheet owns one history entry, so the phone's back gesture closes it instead of leaving the screen.
+// ownBack = we called history.back() ourselves to drop that entry; closing = drop it on the next tick unless it is reused.
+let ownBack = false, closing = 0, sheetGuard = null, lastPop = 0;
+const inSheet = () => !!(history.state && history.state.sheet);
+const depth = () => (history.state && history.state.d) || 0;
+function pushSheet() { if (!ownBack && !sheet.hidden && !inSheet()) history.pushState({ sheet: 1, d: depth() + 1 }, ''); }
 function openSheet(html, onMount) {
   sheet.innerHTML = `<div class="panel" role="dialog" aria-modal="true"><div class="grab"></div>${html}</div>`;
-  sheet.hidden = false; document.body.style.overflow = 'hidden';
-  sheet.onclick = e => { if (e.target === sheet) closeSheet(); };
+  sheet.hidden = false; document.body.style.overflow = 'hidden'; sheetGuard = null;
+  clearTimeout(closing); closing = 0; pushSheet();
+  sheet.onclick = e => { if (e.target === sheet) dismissSheet(); };
   onMount && onMount(sheet.firstElementChild);
 }
-function closeSheet() { sheet.hidden = true; sheet.innerHTML = ''; document.body.style.overflow = ''; }
+function hideSheet() { sheet.hidden = true; sheet.innerHTML = ''; document.body.style.overflow = ''; sheetGuard = null; }
+function closeSheet() {
+  if (sheet.hidden) return; hideSheet();
+  clearTimeout(closing); closing = setTimeout(() => { closing = 0; if (inSheet()) { ownBack = true; history.back(); } }, 0);
+}
+// closing by gesture, backdrop or Escape: the sheet may refuse (unsaved marks)
+function dismissSheet() { if (sheetGuard && !sheetGuard()) return false; closeSheet(); return true; }
+window.addEventListener('popstate', () => {
+  lastPop = Date.now();
+  if (ownBack) { ownBack = false; pushSheet(); return; }
+  if (!sheet.hidden && !inSheet()) { if (sheetGuard && !sheetGuard()) pushSheet(); else hideSheet(); }
+  else if (sheet.hidden && inSheet()) { ownBack = true; history.back(); } // forward into a closed sheet
+});
 function chipGroup(el, cb) {
   el.addEventListener('click', e => { const c = e.target.closest('.chip'); if (!c || !el.contains(c)) return; $$('.chip', el).forEach(x => x.setAttribute('aria-pressed', x === c)); cb && cb(c.dataset.v, c); });
 }
+const linkify = t => esc(t).replace(/https?:\/\/[^\s<]+/g, u => { const tail = (u.match(/(?:&quot;|&#39;|[.,!?:;)\]])+$/) || [''])[0], a = tail ? u.slice(0, -tail.length) : u; return `<a href="${a}" target="_blank" rel="noopener noreferrer" dir="ltr" style="overflow-wrap:anywhere">${a}</a>${tail}`; });
 function initials(name) { return (name || '?').trim().slice(0, 1); }
+// one tap = one save: the button stays off until the action ends
+const once = fn => async e => { const b = e.currentTarget; if (b.disabled) return; b.disabled = true; try { await fn(e); } catch (x) { console.error(x); } finally { b.disabled = false; } };
 async function guard(promise, msg) {
   const { data, error } = await promise; if (error) { console.error(error); toast(msg || 'משהו השתבש. נסו שוב'); throw error; } return data;
 }
 
 // ---------- data ----------
 async function loadProfile() {
-  const { data } = await sb.from('profiles').select('*').eq('id', S.session.user.id).maybeSingle();
+  const { data, error } = await sb.from('profiles').select('*').eq('id', S.session.user.id).maybeSingle();
+  if (error) throw error; // a failed request must not look like 'not a member'
   S.profile = data;
 }
 async function loadCore() {
@@ -90,7 +113,7 @@ async function loadCore() {
     sb.from('practices').select('day,mode,minutes,word,created_at').eq('user_id', uid).order('day', { ascending: false }).limit(1000),
     sb.from('seasons').select('*').order('start_date', { ascending: false }),
     sb.from('quotes').select('*').order('id')]);
-  if (goals.error) throw goals.error;
+  const bad = [st, goals, mine, seasons].find(x => x.error); if (bad) throw bad.error;
   S.settings = st.data || {}; S.mine = mine.data || [];
   S.seasons = seasons.data || []; S.quotes = quotes.data || [];
   setJourneys(goals.data || []);
@@ -166,7 +189,10 @@ function weeksStreak() {
 function thisWeekCount() { const t = today(); const wd = new Date(t + 'T12:00:00Z').getUTCDay(); const ws = addDays(t, -wd); return S.mine.filter(p => p.day >= ws && p.day <= t).length; }
 function welcomeBack() {
   if (practicedToday() || !S.mine.length) return false;
-  const last = S.mine[0].day; if (S.challenge) return S.challenge.dates.filter(d => d > last && d < today()).length >= 2; return daysBetween(last, today()) >= 3;
+  const last = S.mine[0].day; if (S.challenge) return S.challenge.dates.filter(d => d > last && d < today()).length >= 2; 
+  const days = (S.settings || {}).live_days || [0, 1, 2, 3, 4]; let missed = 0;
+  for (let d = addDays(last, 1), k = 0; d < today() && k < 30; d = addDays(d, 1), k++) if (days.includes(new Date(d + 'T12:00:00Z').getUTCDay())) missed++;
+  return missed >= 2;
 }
 function quoteOfDay() { if (!S.quotes.length) return null; const n = daysBetween('2026-01-01', today()); return S.quotes[((n % S.quotes.length) + S.quotes.length) % S.quotes.length]; }
 
@@ -174,8 +200,10 @@ const PENDING_KEY = 'sangha-pending-practice';
 async function flushPending() {
   let rows = []; try { rows = JSON.parse(localStorage.getItem(PENDING_KEY) || '[]'); } catch (_) {}
   if (!rows.length || !navigator.onLine || !S.session) return;
-  const { error } = await sb.from('practices').upsert(rows, { onConflict: 'user_id,day' });
-  if (!error) { try { localStorage.removeItem(PENDING_KEY); } catch (_) {} toast('התרגול שסימנת בלי רשת נשמר 🌱'); }
+  const own = rows.filter(x => x.user_id === S.session.user.id), others = rows.filter(x => x.user_id !== S.session.user.id);
+  if (!own.length) return;
+  const { error } = await sb.from('practices').upsert(own, { onConflict: 'user_id,day' });
+  if (!error) { try { others.length ? localStorage.setItem(PENDING_KEY, JSON.stringify(others)) : localStorage.removeItem(PENDING_KEY); } catch (_) {} toast('התרגול שסימנת בלי רשת נשמר 🌱'); }
 }
 async function logPractice(mode, minutes, word) {
   const row = { user_id: S.session.user.id, day: today(), mode, minutes: +minutes || 15, word: (word || '').trim().slice(0, 24) || null };
@@ -215,7 +243,12 @@ function renderNav(cur) {
 }
 const VIEWS = {};
 let current = null;
-function go(id) { if (location.hash !== '#' + id) location.hash = id; else route(); }
+function go(id) {
+  if (closing || inSheet()) { clearTimeout(closing); closing = 0; history.replaceState({ d: depth() }, '', '#' + id); return route(); } // reuse the closed sheet's entry
+  if (location.hash !== '#' + id) history.pushState({ d: depth() + 1 }, '', '#' + id);
+  route();
+}
+function goBack() { if (depth() > 0) history.back(); else if (current !== 'home') { history.replaceState({ d: 0 }, '', '#home'); route(); } }
 async function route() {
   if (!S.session) return renderAuth();
   if (!S.profile || S.profile.role === 'pending') return renderPending();
@@ -278,7 +311,9 @@ async function loadForm(force) {
   FORM = data; return FORM;
 }
 
-function renderAuth(mode = 'join') {
+const KNOWN_KEY = 'sangha-known';
+const knownMember = () => { try { return localStorage.getItem(KNOWN_KEY) === '1'; } catch (_) { return false; } };
+function renderAuth(mode = knownMember() ? 'login' : 'join') {
   nav.hidden = true;
   if (mode === 'join') return renderApply(true);
   view.innerHTML = `${authHero()}
@@ -430,7 +465,13 @@ function applyStatus(app) {
   if ($('#p-check')) $('#p-check').onclick = () => boot();
   $('#p-out').onclick = signOut;
 }
-async function signOut() { await sb.auth.signOut(); S.session = null; S.profile = null; S.convo = null; location.hash = ''; renderAuth('login'); }
+async function signOut() { await sb.auth.signOut(); signedOut(); }
+function signedOut() {
+  if (S.playing) { S.playing = null; audio.pause(); paintPlayer(); }
+  Object.assign(S, { session: null, profile: null, convo: null, goal: null, personal: null, groups: [], mine: [], recordings: [], listens: {}, members: [], unread: 0 });
+  current = null; adminStart = 'app'; if (!sheet.hidden) closeSheet();
+  history.replaceState(history.state, '', location.pathname); renderAuth('login');
+}
 
 // ---------- GOAL ----------
 let goalTab = 'personal';
@@ -475,8 +516,9 @@ VIEWS.goal = async function () {
     <button class="btn block" id="g-save">${cur ? 'התחלת מסע אישי חדש' : 'זה המסע שלי'}</button>
   </div>
   <div class="stack" id="g-group" ${goalTab === 'group' ? '' : 'hidden'}>${groupsHtml()}</div>
-  ${S.goal ? `<button class="btn link" data-go="journey">חזרה</button>` : ''}`;
+  ${S.goal ? `<button class="btn link" id="back">חזרה</button>` : ''}`;
   bindGo();
+  if ($('#back')) $('#back').onclick = goBack;
   if (!openSeasons().length) goalTab = 'personal';
   if ($('#g-kind')) chipGroup($('#g-kind'), v => { goalTab = v; $('#g-personal').hidden = v !== 'personal'; $('#g-group').hidden = v !== 'group'; });
   const grace = () => $('#g-grace').textContent = pick.per === 7 ? 'בלי ימי מנוחה מתוכננים. גם יום שמפספסים לא מוחק כלום.' : `${7 - pick.per} ימי מנוחה בשבוע לא שוברים את הרצף.`;
@@ -577,13 +619,13 @@ function practiceSheet(existing) {
     <p class="small">המילה מצטרפת לענן בלי שם. הענן מוצג רק כשיש לפחות 3 מילים.</p>
     <button class="btn block" id="ps-save">${existing ? 'עדכון' : 'נרשם 🌱'}</button>`, () => {
     chipGroup($('#ps-mode'), m => v.mode = m);
-    $('#ps-save').onclick = async () => {
+    $('#ps-save').onclick = once(async () => {
       await logPractice(v.mode, $('#ps-min').value, $('#ps-word').value); closeSheet();
       const t = S.mine.length, grew = !existing && t > 1 && stageOf(t) > stageOf(t - 1);
       if (current === 'home') VIEWS.home();
       if (grew) milestoneSheet(stageOf(t));
       else if (!existing) toast('נרשם. יום טוב 🤍');
-    };
+    });
   });
 }
 function milestoneSheet(si) {
@@ -592,25 +634,27 @@ function milestoneSheet(si) {
     <p class="small" style="color:var(--ink-2)">${st.at} ימי תרגול. רוצה לשתף את הסנגהה ברגע הזה?</p>
     <button class="btn block" id="ms-share">שיתוף בסנגהה</button><button class="btn link" id="ms-no">רק לעצמי</button></div>`, p => {
     $('#ms-no', p).onclick = closeSheet;
-    $('#ms-share', p).onclick = async () => {
+    $('#ms-share', p).onclick = once(async () => {
       await guard(sb.from('posts').insert({ user_id: S.session.user.id, kind: 'milestone', body: `${st.at} ימי תרגול. הזרע שלי הפך ל${st.n} 🌱` }));
-      closeSheet(); toast('שותף. הסנגהה תשמח איתך 🤍'); };
+      closeSheet(); toast('שותף. הסנגהה תשמח איתך 🤍'); });
   });
 }
 function breathing() {
   const el = document.createElement('div'); el.className = 'breath';
   el.innerHTML = `<p class="eyebrow">נשימה אחת</p><div class="orb"></div><p id="bt-say" style="font-family:var(--display);font-size:22px">שאיפה</p><div class="time num" id="bt">3:00</div><button class="btn ghost" id="bt-stop">סיום</button>`;
   document.body.appendChild(el);
-  let left = 180, phase = 0; const orb = $('.orb', el), say = $('#bt-say', el);
+  const end = Date.now() + 180e3; let left = 180, phase = 0, over = false; const orb = $('.orb', el), say = $('#bt-say', el);
   let wake; try { navigator.wakeLock && navigator.wakeLock.request('screen').then(w => wake = w).catch(() => {}); } catch (_) {}
   bell();
   const cycle = () => { phase = 1 - phase; orb.classList.toggle('in', !!phase); say.textContent = phase ? 'שאיפה' : 'נשיפה'; };
   cycle(); const ci = setInterval(cycle, 4000);
-  const ti = setInterval(() => { left--; $('#bt', el).textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`; if (left <= 0) finish(true); }, 1000);
+  const ti = setInterval(() => { left = Math.max(0, Math.round((end - Date.now()) / 1000)); $('#bt', el).textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`; if (left <= 0) finish(true); }, 1000);
   async function finish(full) {
+    if (over) return; over = true;
     clearInterval(ci); clearInterval(ti); try { wake && wake.release(); } catch (_) {}
-    if (full) { bell(); if (!practicedToday()) { await logPractice('breath', 3, null); toast('נשימה אחת נרשמה כיום תרגול 🌱'); } }
-    el.remove(); if (current === 'home') VIEWS.home();
+    el.remove();
+    if (full) { bell(); if (!practicedToday()) { try { await logPractice('breath', 3, null); toast('נשימה אחת נרשמה כיום תרגול 🌱'); } catch (_) {} } }
+    if (current === 'home') VIEWS.home();
   }
   $('#bt-stop', el).onclick = () => { finish(false); toast('נשימה אחת נרשמת בסוף 3 הדקות. אפשר לנסות שוב'); };
 }
@@ -686,7 +730,7 @@ function backfillSheet() {
     $('#bf-none', panel).onclick = () => { picked.clear(); paint(); };
     $('#bf-cancel', panel).onclick = closeSheet;
     // a stray tap on the backdrop must not lose forty taps
-    sheet.onclick = e => { if (e.target !== sheet) return; if (changed()) toast('יש ללחוץ על שמירה או ביטול'); else closeSheet(); };
+    sheetGuard = () => { if (changed()) { toast('יש ללחוץ על שמירה או ביטול'); return false; } return true; };
     $('#bf-save', panel).onclick = async () => {
       if (!navigator.onLine) return toast('צריך חיבור לרשת כדי לשמור ימים קודמים');
       const btn = $('#bf-save', panel), uid = S.session.user.id;
@@ -921,8 +965,8 @@ function askSheet() {
     <div id="my-q"></div>`, async () => {
     const { data } = await sb.from('questions').select('*').eq('user_id', S.session.user.id).order('created_at', { ascending: false }).limit(10);
     $('#my-q').innerHTML = (data || []).length ? `<span class="eyebrow">השאלות שלי</span>` + data.map(q => `<div class="card soft"><p>${esc(q.body)}</p>${q.answer ? `<p style="color:var(--gold-soft);white-space:pre-wrap">${esc(q.answer)}</p>` : '<span class="small">ממתינה לתשובה</span>'}</div>`).join('') : '';
-    $('#aq-send').onclick = async () => { const body = $('#aq').value.trim(); if (body.length < 3) return;
-      await guard(sb.from('questions').insert({ user_id: S.session.user.id, body, anonymous: $('#aq-anon').checked })); closeSheet(); toast('השאלה נשלחה לעדי'); };
+    $('#aq-send').onclick = once(async () => { const body = $('#aq').value.trim(); if (body.length < 3) return;
+      await guard(sb.from('questions').insert({ user_id: S.session.user.id, body, anonymous: $('#aq-anon').checked })); closeSheet(); toast('השאלה נשלחה לעדי'); });
   });
 }
 
@@ -974,23 +1018,24 @@ async function saveListen(end) {
 }
 
 // ---------- SANGHA ----------
-let feedMode = 'active', sanghaTimer = null;
+let feedMode = 'active', sanghaTimer = null, feedMax = 60;
 VIEWS.sangha = async function (quiet) {
   if (!quiet) { view.innerHTML = `${header('הסנגהה')}<div class="card" id="pulse"><p class="small">טוען…</p></div><div id="sg-rest"></div>`; bindGo(); }
   const nowIso = new Date(Date.now() - 3 * 3600e3).toISOString();
-  const [_, feed, ev, rs, mem] = await Promise.all([loadPulse(), sb.rpc('feed', { p_limit: 60, p_mode: feedMode }),
+  const [_, feed, ev, rs, mem] = await Promise.all([loadPulse(), sb.rpc('feed', { p_limit: feedMax + 1, p_mode: feedMode }),
     sb.from('events').select('*').gte('starts_at', nowIso).order('starts_at').limit(5),
     sb.from('rsvps').select('event_id').eq('user_id', S.session.user.id), sb.rpc('members')]);
   if (current !== 'sangha') return;
+  if (feed.error || mem.error) { if (quiet) return; throw feed.error || mem.error; }
   paintPulse();
   S.members = mem.data || [];
-  const posts = feed.data || [], pinned = posts.filter(p => p.pinned), rest = posts.filter(p => !p.pinned);
+  const got = feed.data || [], posts = got.slice(0, feedMax), pinned = posts.filter(p => p.pinned), rest = posts.filter(p => !p.pinned);
   const mine = new Set((rs.data || []).map(r => r.event_id));
   const wa = S.settings && S.settings.whatsapp_url;
-  const faces = S.members.slice(-7).map(m => `<span class="avatar" style="background:${esc(m.color)}">${esc(initials(m.name))}</span>`).join('');
+  const faces = S.members.slice(-5).map(m => `<span class="avatar" style="background:${esc(m.color)}">${esc(initials(m.name))}</span>`).join('');
   $('#sg-rest').innerHTML = `<div class="stack">
-  <div class="row wrap">${wa ? `<a class="wa grow" href="${esc(wa)}" target="_blank" rel="noopener">💬 לקבוצת הוואטסאפ</a>` : ''}
-    <button class="card soft row" id="mem-open" style="flex:1;flex-direction:row;padding:8px 12px;cursor:pointer;min-width:160px"><div class="faces">${faces}</div><span class="small grow">${S.members.length} בסנגהה · מי פה?</span></button></div>
+  <button class="mem-row" id="mem-open"><span class="faces" aria-hidden="true">${faces}</span><span class="grow"><b>מי בסנגהה</b><span class="small">${S.members.length} חברים</span></span><span class="mem-go" aria-hidden="true">‹</span></button>
+  ${wa ? `<a class="wa" href="${esc(wa)}" target="_blank" rel="noopener">💬 לקבוצת הוואטסאפ</a>` : ''}
   <button class="composer" id="compose"><span class="avatar" style="background:${esc(S.profile.color)}">${esc(initials(S.profile.display_name))}</span><span class="grow">שתפו תובנה, שאלה או רגע של הודיה…</span></button>
   <div class="composer-types">${[['insight', '✨'], ['question', '❓'], ['gratitude', '🙏'], ['temple', '🕯']].map(([k, i]) => `<button data-ck="${k}"><span>${i}</span>${KIND[k]}</button>`).join('')}</div>
   ${danaHtml()}
@@ -1005,8 +1050,10 @@ VIEWS.sangha = async function (quiet) {
       ${e.url ? `<a class="icon-btn" style="text-decoration:none" target="_blank" rel="noopener" href="${esc(e.url)}">קישור</a>` : ''}</div></div>`; }).join('')}
   <div class="chips" id="fm">${[['active', 'פעילות אחרונה'], ['new', 'חדשים'], ['saved', 'שמורים'], ['mine', 'שלי']].map(([k, t]) => `<button class="chip" data-v="${k}" aria-pressed="${feedMode === k}">${t}</button>`).join('')}</div>
   ${rest.length ? rest.map(p => postHtml(p)).join('') : `<div class="card soft"><p class="small">${feedMode === 'saved' ? 'עוד לא שמרת שיתופים.' : feedMode === 'mine' ? 'עוד לא שיתפת.' : 'עוד אין שיתופים. אפשר להיות הראשון/ה.'}</p></div>`}
+  ${got.length > feedMax ? '<button class="btn ghost block" id="fd-more">עוד שיתופים</button>' : ''}
   <p class="support">זה מרחב של תמיכה הדדית ולא תחליף לליווי מקצועי.</p></div>`;
-  chipGroup($('#fm'), v => { feedMode = v; VIEWS.sangha(true); });
+  chipGroup($('#fm'), v => { feedMode = v; feedMax = 60; VIEWS.sangha(true); });
+  if ($('#fd-more')) $('#fd-more').onclick = once(async e => { const b = e.currentTarget; b.textContent = 'טוען…'; feedMax += 60; await VIEWS.sangha(true); if (b.isConnected) { feedMax -= 60; b.textContent = 'עוד שיתופים'; toast('לא הצלחנו לטעון. נסו שוב'); } });
   $('#compose').onclick = () => composeSheet();
   $$('[data-ck]').forEach(b => b.onclick = () => composeSheet(b.dataset.ck));
   $('#mem-open').onclick = membersSheet; bindJourney();
@@ -1039,7 +1086,7 @@ async function threadSheet(postId) {
     $('#th').innerHTML = `${postHtml(post, false, true)}
       <span class="eyebrow">${cs.length ? `${cs.length} תגובות` : 'עוד אין תגובות'}</span>
       <div id="th-c">${cs.map(c => `<div class="comment"><span class="avatar" style="background:${c.anonymous ? 'var(--line)' : esc(c.color)}">${c.anonymous ? '·' : esc(initials(c.author))}</span>
-        <div class="grow"><div class="meta small"><b style="color:var(--ink)">${esc(c.anonymous ? 'חבר/ת סנגהה' : c.author)}</b>${c.is_staff ? ' <span class="kind">מנחה</span>' : ''} · ${ago(c.created_at)}${c.mine || isStaff() ? ` · <button class="btn link" style="font-size:12px" data-cdel="${c.id}" data-own="${c.mine}">מחיקה</button>` : ''}</div><p>${esc(c.body)}</p></div></div>`).join('')}</div>
+        <div class="grow"><div class="meta small"><b style="color:var(--ink)">${esc(c.anonymous ? 'חבר/ת סנגהה' : c.author)}</b>${c.is_staff ? ' <span class="kind">מנחה</span>' : ''} · ${ago(c.created_at)}${c.mine || isStaff() ? ` · <button class="btn link" style="font-size:12px" data-cdel="${c.id}" data-own="${c.mine}">מחיקה</button>` : ''}</div><p>${linkify(c.body)}</p></div></div>`).join('')}</div>
       <div class="reply-bar"><textarea id="th-r" placeholder="תגובה חמה…" aria-label="תגובה"></textarea><button class="btn" id="th-s">שליחה</button></div>
       <label class="check"><input type="checkbox" id="th-a"> בעילום שם</label>`;
     bindPosts($('#th')); loadPostImages($('#th'));
@@ -1054,7 +1101,7 @@ function postHtml(p, pinned, inThread) {
   return `<article class="card post ${pinned ? 'gold' : ''}" data-post="${p.id}">
     <div class="meta">${pinned ? '📌 ' : ''}<span class="avatar" style="background:${p.anonymous ? 'var(--line)' : esc(p.color || '#E6C068')}">${p.anonymous ? '·' : esc(initials(p.author))}</span>
       <b style="color:var(--ink)">${esc(who)}</b>${p.is_staff ? '<span class="kind">מנחה</span>' : ''}<span class="kind">${KIND[p.kind] || ''}</span><span class="grow"></span><span>${ago(p.created_at)}</span></div>
-    <p>${esc(p.body)}</p>
+    <p>${linkify(p.body)}</p>
     ${p.image_path ? `<img data-img="${esc(p.image_path)}" alt="תמונה מהשיתוף" loading="lazy">` : ''}
     <div class="row wrap"><button class="icon-btn" data-heart aria-pressed="${p.hearted}">${p.hearted ? '♥' : '♡'}${p.mine && p.my_hearts ? ' ' + p.my_hearts : ''}</button>
       ${inThread ? '' : `<button class="icon-btn" data-thread>💬 ${p.comments ? p.comments : 'תגובה'}</button>`}
@@ -1064,7 +1111,7 @@ function postHtml(p, pinned, inThread) {
 }
 function bindPosts(root = view) {
   $$('[data-post]', root).forEach(a => { const id = a.dataset.post;
-    const th = $('[data-thread]', a); if (th) { th.onclick = () => threadSheet(id); const body = $('p', a); if (body) { body.style.cursor = 'pointer'; body.onclick = () => threadSheet(id); } }
+    const th = $('[data-thread]', a); if (th) { th.onclick = () => threadSheet(id); const body = $('p', a); if (body) { body.style.cursor = 'pointer'; body.onclick = e => { if (!e.target.closest('a')) threadSheet(id); }; } }
     const h = $('[data-heart]', a); if (h) h.onclick = async () => { if (h.disabled) return; h.disabled = true; const on = h.getAttribute('aria-pressed') !== 'true'; h.setAttribute('aria-pressed', on); h.textContent = on ? '♥' : '♡';
       if (navigator.vibrate) navigator.vibrate(10);
       const { error } = on ? await sb.from('hearts').insert({ post_id: id, user_id: S.session.user.id }) : await sb.from('hearts').delete().eq('post_id', id).eq('user_id', S.session.user.id);
@@ -1133,7 +1180,7 @@ VIEWS.me = async function () {
     <button class="btn ghost" id="me-rem-save">שמירת שעה</button></div>
   <div class="card"><h3>התקנה על מסך הבית</h3><p class="small" style="line-height:1.7">באייפון: בספארי לוחצים על כפתור השיתוף <b>⎋</b>, גוללים ובוחרים <b>"הוסף למסך הבית"</b>, ואז <b>"הוסף"</b>. האפליקציה תיפתח במסך מלא כמו כל אפליקציה.</p></div>
   <div class="card"><div class="row"><span class="grow small">${esc(S.session.user.email)}</span><button class="btn ghost small" id="me-out">התנתקות</button></div></div>`;
-  $('#back').onclick = () => history.length > 1 ? history.back() : go('home');
+  $('#back').onclick = goBack;
   let color = p.color; chipGroup($('#me-c'), c => { color = c; $$('#me-c .chip').forEach(x => x.style.borderColor = x.dataset.v === c ? 'var(--ink)' : 'transparent'); });
   $('#me-save').onclick = async () => { const display_name = $('#me-name').value.trim() || p.display_name, bio = $('#me-bio').value.trim().slice(0, 280);
     await guard(sb.from('profiles').update({ display_name, color, bio }).eq('id', p.id)); S.profile = { ...p, display_name, color, bio }; toast('נשמר'); };
@@ -1299,10 +1346,12 @@ function deleteEvent(e) {
 // ---------- ADMIN (facilitator) ----------
 let adminStart = 'app';
 VIEWS.admin = async function () {
-  view.innerHTML = `<div class="row"><button class="btn link" data-go="home">→ חזרה</button></div><h1>ניהול</h1>
+  view.innerHTML = `<div class="row"><button class="btn link" id="back">→ חזרה</button></div><h1>ניהול</h1>
   <div class="chips scroll" id="ad-t">${[['app', 'בקשות הצטרפות'], ['form', 'שאלון'], ['rec', 'הקלטה'], ['post', 'הודעה'], ['ev', 'אירוע'], ['read', 'קריאה'], ['q', 'שאלות'], ['season', 'מסע קבוצתי'], ['quote', 'משפט'], ['rep', 'דיווחים'], ['set', 'הגדרות'], ['mem', 'חברים']].map(([k, t], i) => `<button class="chip" data-v="${k}" aria-pressed="${k === adminStart}">${t}</button>`).join('')}</div>
   <div id="ad-body" class="stack"></div>`;
-  bindGo(); chipGroup($('#ad-t'), adminTab); adminTab(adminStart); adminStart = 'app';
+  $('#back').onclick = goBack; const open = t => { adminStart = t; adminTab(t).catch(e => { console.error(e); const b = $('#ad-body'); if (b && adminStart === t) b.innerHTML = '<div class="card"><p>לא הצלחנו לטעון. בדקו את החיבור ובחרו שוב.</p></div>'; }); };
+  chipGroup($('#ad-t'), open); open(adminStart);
+  const cur = $('#ad-t [aria-pressed="true"]'); if (cur) cur.scrollIntoView({ block: 'nearest', inline: 'center' });
 };
 async function adminTab(t) {
   const b = $('#ad-body'); const uid = S.session.user.id;
@@ -1346,8 +1395,8 @@ async function adminTab(t) {
     recordingList();
   } else if (t === 'post') {
     b.innerHTML = `<div class="card"><h3>הודעה מוצמדת לסנגהה</h3><textarea id="an"></textarea><button class="btn block" id="an-s">פרסום והצמדה</button></div><div id="pins"></div>`;
-    $('#an-s').onclick = async () => { const body = $('#an').value.trim(); if (!body) return;
-      await guard(sb.from('posts').insert({ user_id: uid, kind: 'announcement', body, pinned: true })); toast('פורסם'); adminTab('post'); };
+    $('#an-s').onclick = once(async () => { const body = $('#an').value.trim(); if (!body) return;
+      await guard(sb.from('posts').insert({ user_id: uid, kind: 'announcement', body, pinned: true })); toast('פורסם'); adminTab('post'); });
     const data = ((await guard(sb.rpc('staff_posts'))) || []).filter(p => p.pinned && !p.hidden);
     $('#pins').innerHTML = (data || []).map(p => `<div class="card soft"><p class="small">${esc(p.body.slice(0, 140))}</p><button class="btn link" data-unpin="${p.id}">הסרת הצמדה</button></div>`).join('');
     $$('[data-unpin]').forEach(x => x.onclick = async () => { await guard(sb.rpc('moderate_post', { p_id: x.dataset.unpin, p_pinned: false })); adminTab('post'); });
@@ -1381,13 +1430,13 @@ async function adminTab(t) {
       <div class="row"><label class="field grow">התחלה<input type="date" id="s-d" value="${today()}"></label><label class="field" style="width:70px">ימים<input type="number" id="s-n" value="42"></label><label class="field" style="width:70px">בשבוע<input type="number" id="s-w" value="5" min="1" max="7"></label></div>
       <button class="btn block" id="s-s">יצירה</button></div>
       ${(data || []).map(s => `<div class="card soft"><div class="row"><div class="grow"><b>${esc(s.title)}</b><div class="small">${heDate(s.start_date)} · ${s.days} ימים · ${s.active ? 'פעילה' : 'סגורה'}</div></div><button class="btn link" data-sx="${s.id}" data-a="${s.active}">${s.active ? 'סגירה' : 'פתיחה'}</button></div></div>`).join('')}`;
-    $('#s-s').onclick = async () => { if (!$('#s-t').value.trim()) return toast('צריך שם');
-      await guard(sb.from('seasons').insert({ title: $('#s-t').value.trim(), description: $('#s-x').value.trim(), start_date: $('#s-d').value, days: +$('#s-n').value || 42, per_week: Math.min(7, Math.max(1, +$('#s-w').value || 5)) })); toast('המסע הקבוצתי נפתח'); adminTab('season'); };
+    $('#s-s').onclick = once(async () => { if (!$('#s-t').value.trim()) return toast('צריך שם');
+      await guard(sb.from('seasons').insert({ title: $('#s-t').value.trim(), description: $('#s-x').value.trim(), start_date: $('#s-d').value, days: +$('#s-n').value || 42, per_week: Math.min(7, Math.max(1, +$('#s-w').value || 5)) })); toast('המסע הקבוצתי נפתח'); adminTab('season'); });
     $$('[data-sx]').forEach(x => x.onclick = async () => { await sb.from('seasons').update({ active: x.dataset.a !== 'true' }).eq('id', x.dataset.sx); adminTab('season'); });
   } else if (t === 'quote') {
     b.innerHTML = `<div class="card"><h3>משפט עוגן חדש</h3><textarea id="qt"></textarea><label class="field">מקור<input type="text" id="qs"></label><button class="btn block" id="qq">הוספה</button>
       <p class="small">יש ${S.quotes.length} משפטים במאגר. כל יום מוצג אחד, לפי הסדר.</p></div>`;
-    $('#qq').onclick = async () => { if (!$('#qt').value.trim()) return; const d = await guard(sb.from('quotes').insert({ text: $('#qt').value.trim(), source: $('#qs').value.trim() }).select().single()); S.quotes.push(d); toast('נוסף'); adminTab('quote'); };
+    $('#qq').onclick = once(async () => { if (!$('#qt').value.trim()) return; const d = await guard(sb.from('quotes').insert({ text: $('#qt').value.trim(), source: $('#qs').value.trim() }).select().single()); S.quotes.push(d); toast('נוסף'); adminTab('quote'); });
   } else if (t === 'rep') {
     const posts = ((await guard(sb.rpc('staff_posts'))) || []).filter(p => p.reported);
     b.innerHTML = (posts || []).length ? posts.map(p => `<div class="card"><p class="small">${esc(p.body.slice(0, 220))}</p><div class="row"><span class="grow small">${p.hidden ? 'מוסתר' : 'גלוי'}</span><button class="btn small" data-hide="${p.id}" data-h="${p.hidden}">${p.hidden ? 'החזרה' : 'הסתרה'}</button></div></div>`).join('') : '<div class="card soft"><p class="small">אין דיווחים.</p></div>';
@@ -1410,21 +1459,80 @@ async function adminTab(t) {
     $$('[data-role]').forEach(s => s.onchange = async () => { await guard(sb.rpc('set_member_role', { p_id: s.dataset.role, p_role: s.value })); toast('עודכן'); });
   }
 }
+// The fixed welcome message. The group link is private: it comes from settings and is never written here (public code).
+const welcomeText = (name, group) => `היי ${name} 🤍
+איזה כיף שבחרת להצטרף אלינו. קראנו את מה שכתבת והתרגשנו, ושמחנו להכיר 🙏
+כדאי לשמור את ההודעה הזאת, כל הפרטים כאן.
+
+🧘 *מתי יושבים*
+ראשון עד חמישי, 06:00-07:00, בזום
+▫️ ראשון, שני וחמישי: עדי, ויפאסנה
+▫️ שלישי: ליאור, ויזואליזציה וחליל בנסורי
+▫️ רביעי: גליה, טונג לן
+
+📱 *איך נכנסים*
+▫️ פותחים את liorochman.com/sangha
+▫️ לוחצים "כבר יש לי חשבון", עם המייל והסיסמה שבחרת בשאלון
+▫️ בוחרים כמה ימים ובאיזה קצב, וזהו
+▫️ בבוקר לוחצים "הצטרפות" בכרטיס הזום
+מצרפים מדריך קצר. עמודים 2 ו-3 מספיקים כדי להתחיל.
+
+${group ? `💬 *קבוצת הוואטסאפ, לעדכונים ולשינויים*
+${group}
+הקישור אישי, אז לא להעביר אותו הלאה. מישהו רוצה להצטרף? שולחים לו את liorochman.com/sangha
+
+` : ''}🕯 *לפני הבוקר הראשון*
+▫️ להכין מקדש: פינה קבועה ושקטה בבית (לא המיטה), עם כרית או כיסא ושמיכה
+▫️ לשבת שם פעם אחת, 5 דקות, ולבדוק שנוח
+▫️ להקדים קצת את השינה, כדי שהבוקר יהיה נעים ולא מאבק
+
+🌱 *לשבת יחד*
+כשיושבים יחד נוצר שדה משותף. השקט של אחד מעמיק את השקט של כולם, וכל מי שמצטרף מוסיף לו מהאנרגיה שלו. גם דרך הזום מרגישים את זה.
+אנחנו מאוד מזמינים אותך לבוא, לפתוח מצלמה ולהיות שם ביחד. זה לא חובה, אבל נשמח מאוד לראות אותך ולהרגיש את האנרגיה הזאת יחד 🙏
+
+💛 *דאנה*
+דאנה פירושה נתינה, נדיבות הלב. במסורת הבודהיסטית התרגול ניתן באהבה ובלי מחיר, והמתרגלים נותנים בחזרה מהלב, וככה הסנגהה ממשיכה להתקיים.
+אצלנו אין תשלום קבוע, וכן נהוג לתת משהו, כל אחד לפי היכולת והרצון שלו. זה לא חובה, ומי שלא מתאפשר לו מוזמן לשבת איתנו בדיוק באותה מידה.
+הקישור לנתינה באפליקציה, בלשונית "הסנגהה".
+
+קיבלת? נשמח לתשובה קצרה, שנדע שהכול הגיע 🙏
+מחכים לך,
+ליאור, עדי וגליה`;
+function appPhone(x) {
+  const it = ((x.answers && x.answers.items) || []).find(i => /טלפון|נייד/.test(i.q || '')); let d = String((it && it.a) || '').replace(/\D/g, '');
+  if (d.startsWith('00')) d = d.slice(2);
+  if (d.startsWith('9720')) d = '972' + d.slice(4);
+  if (/^0\d{8,9}$/.test(d)) d = '972' + d.slice(1); else if (/^5\d{8}$/.test(d)) d = '972' + d;
+  return /^[1-9]\d{9,14}$/.test(d) ? d : '';
+}
+const welcomeBtn = x => { const ph = appPhone(x), msg = welcomeText(String(x.display_name || '').trim().split(/\s+/)[0], safeUrl(S.settings && S.settings.whatsapp_url));
+  return ph ? `<a class="wa" data-welcome="${esc(msg)}" href="https://wa.me/${ph}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">💬 הודעת קבלה בוואטסאפ</a>`
+    : `<button class="btn ghost small" data-welcome="${esc(msg)}">העתקת הודעת הקבלה</button><span class="small">אין טלפון תקין בבקשה</span>`; };
+// the text is also copied, in case WhatsApp opens the chat without it
+function bindWelcome(root) { $$('[data-welcome]', root).forEach(el => el.onclick = () => { const link = el.tagName === 'A';
+  try { navigator.clipboard.writeText(el.dataset.welcome).then(() => toast(link ? 'ההודעה גם הועתקה. לא לשכוח לצרף את המדריך' : 'ההודעה הועתקה'), () => link || toast('ההעתקה לא הצליחה')); } catch (_) { if (!link) toast('ההעתקה לא הצליחה'); } }); }
 async function applicationsTab(b) {
   b.innerHTML = '<p class="small">טוען…</p>';
   const list = (await guard(sb.rpc('staff_applications'))) || [];
   const ST = { new: 'חדשה', talk: 'לדבר קודם', approved: 'אושר/ה', declined: 'לא הפעם' };
   const row = (q, v) => v ? `<div style="margin-top:10px"><span class="small">${esc(q)}</span><p style="margin:2px 0 0;white-space:pre-wrap">${esc(v)}</p></div>` : '';
-  b.innerHTML = list.length ? `<p class="small">רק עדי, גליה וליאור רואים את המסך הזה. התשובות נמחקות אחרי 12 חודשים.</p>` + list.map(x => { const items = (x.answers && x.answers.items) || []; return `<div class="card${x.status === 'new' ? ' gold' : ''}" data-app="${esc(x.id)}">
+  const card = x => { const items = (x.answers && x.answers.items) || []; return `<div class="card${x.status === 'new' ? ' gold' : ''}" data-app="${esc(x.id)}">
     <div class="row"><h3 class="grow">${esc(x.display_name || 'בלי שם')}</h3><span class="kind">${ST[x.status] || ''}</span></div>
     <div class="small">${ago(x.created_at)}${x.email ? ` · <a href="mailto:${esc(x.email)}" dir="ltr" style="color:inherit">${esc(x.email)}</a>` : ''}${x.decided_by ? ` · ${esc(ST[x.status])} על ידי ${esc(x.decided_by)}` : ''}</div>
     ${items.map(i => row(i.q, i.a) + (i.more ? row(i.more_q || 'עוד', i.more) : '')).join('')}
-    ${x.status === 'approved' ? '' : `<div class="row wrap" style="margin-top:12px"><button class="btn small" data-d="approved">לאשר</button>${x.status === 'talk' ? '' : '<button class="btn small ghost" data-d="talk">לדבר קודם</button>'}${x.status === 'declined' ? '' : '<button class="btn link" data-d="declined">לא הפעם</button>'}</div>`}</div>`; }).join('')
-    : '<div class="card soft"><p class="small">אין בקשות הצטרפות כרגע.</p></div>';
+    ${x.status === 'approved' ? '' : `<div class="row wrap" style="margin-top:12px"><button class="btn small" data-d="approved">לאשר</button>${x.status === 'talk' ? '' : '<button class="btn small ghost" data-d="talk">לדבר קודם</button>'}${x.status === 'declined' ? '' : '<button class="btn link" data-d="declined">לא הפעם</button>'}</div>`}${x.status === 'approved' ? `<div class="row wrap" style="margin-top:12px">${welcomeBtn(x)}</div>` : ''}</div>`; };
+  const waiting = list.filter(x => x.status === 'new' || x.status === 'talk');
+  const fold = (st, title) => { const l = list.filter(x => x.status === st); return l.length ? `<details class="fold"><summary>${title} <span class="num">(${l.length})</span></summary><div class="stack">${l.map(card).join('')}</div></details>` : ''; };
+  b.innerHTML = `<p class="small">רק עדי, גליה וליאור רואים את המסך הזה. התשובות נמחקות אחרי 12 חודשים.</p>`
+    + (waiting.length ? waiting.map(card).join('') : '<div class="card soft"><p class="small">אין בקשות שמחכות לתשובה.</p></div>') + fold('approved', 'אושרו') + fold('declined', 'לא הפעם');
+  bindWelcome(b);
   $$('[data-app]', b).forEach(c => $$('[data-d]', c).forEach(btn => btn.onclick = async () => {
     const st = btn.dataset.d, name = $('h3', c).textContent;
     const go2 = async () => { $$('button', c).forEach(x => x.disabled = true);
-      try { await guard(sb.rpc('decide_application', { p_id: c.dataset.app, p_status: st })); toast(st === 'approved' ? 'אושר/ה. ההודעה תחכה באפליקציה' : 'עודכן'); applicationsTab(b); }
+      try { await guard(sb.rpc('decide_application', { p_id: c.dataset.app, p_status: st })); applicationsTab(b).catch(() => {});
+        if (st !== 'approved') return toast('עודכן');
+        const x = list.find(y => String(y.id) === c.dataset.app);
+        openSheet(`<h2>${esc(name)} בסנגהה 🌱</h2><p class="small">נשאר לשלוח הודעת קבלה. היא תיפתח מוכנה בוואטסאפ, ואת המדריך (PDF) מצרפים שם ידנית.</p><div class="row wrap">${welcomeBtn(x)}</div><button class="btn link" id="wl-x">אחר כך</button>`, p => { bindWelcome(p); $('#wl-x', p).onclick = closeSheet; }); }
       catch (e) { $$('button', c).forEach(x => x.disabled = false); } };
     if (st === 'approved') go2(); else confirmSheet(st === 'talk' ? `לסמן את ${name} כ"לדבר קודם"? אפשר לכתוב במייל שמופיע בכרטיס` : `לסמן את ${name} כ"לא הפעם"? אפשר לשנות לאישור גם אחר כך`, go2);
   }));
@@ -1490,6 +1598,41 @@ function ilLocalToIso(local) {
   return new Date(guess.getTime() - (asIl - guess)).toISOString();
 }
 
+// ---------- swipe back ----------
+// Installed apps have no back button, so: drag from either side edge = back (or close the open sheet), drag the top of a sheet down = close.
+// When the phone runs its own back gesture it cancels the touch, so the two never fire together.
+(function swipe() {
+  const EDGE = 44, FIRE = 70; let t = null;
+  const box = () => sheet.hidden ? view : sheet.firstElementChild;
+  const reset = el => { if (!el) return; el.style.transition = 'transform .18s'; el.style.transform = ''; setTimeout(() => { el.style.transition = ''; }, 200); };
+  document.addEventListener('touchstart', e => {
+    if (t) { reset(t.el); t = null; }
+    if (e.touches.length !== 1 || $('.breath') || !S.session || !current) return;
+    const x = e.touches[0].clientX, y = e.touches[0].clientY, side = x < EDGE ? 1 : x > innerWidth - EDGE ? -1 : 0, open = !sheet.hidden;
+    if (e.target.closest('input,textarea,select')) return;
+    const grab = open && e.target.closest('.panel') && y - sheet.firstElementChild.getBoundingClientRect().top < 56 && sheet.firstElementChild.scrollTop <= 0;
+    if (!grab && (!side || e.target.closest('.chips.scroll,.tablewrap') || (!open && !depth() && current === 'home'))) return;
+    t = { x, y, side, grab, axis: '', el: box(), dx: 0, dy: 0 };
+  }, { passive: true });
+  document.addEventListener('touchmove', e => {
+    if (!t) return; if (e.touches.length !== 1) { reset(t.el); t = null; return; }
+    t.dx = (e.touches[0].clientX - t.x) * (t.side || 1); t.dy = e.touches[0].clientY - t.y;
+    if (!t.axis) {
+      if (Math.max(Math.abs(t.dx), Math.abs(t.dy)) < 10) return;
+      t.axis = t.side && t.dx > Math.abs(t.dy) * 1.3 ? 'x' : t.grab && t.dy > Math.abs(t.dx) ? 'y' : '';
+      if (!t.axis) { t = null; return; }
+    }
+    if (e.cancelable) e.preventDefault();
+    t.el.style.transform = t.axis === 'x' ? `translateX(${Math.max(0, t.dx) * t.side * .6}px)` : `translateY(${Math.max(0, t.dy)}px)`;
+  }, { passive: false });
+  document.addEventListener('touchend', () => {
+    if (!t) return; const g = t; t = null; reset(g.el);
+    if (!g.axis || (g.axis === 'x' ? g.dx : g.dy) < FIRE || Date.now() - lastPop < 500) return;
+    if (!sheet.hidden) dismissSheet(); else goBack();
+  });
+  document.addEventListener('touchcancel', () => { if (t) reset(t.el); t = null; });
+})();
+
 // ---------- install hint (iOS Safari, not installed) ----------
 function maybeInstallHint() {
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent), standalone = window.navigator.standalone || matchMedia('(display-mode: standalone)').matches;
@@ -1504,12 +1647,17 @@ function maybeInstallHint() {
 
 // ---------- boot ----------
 async function boot() {
-  const { data } = await sb.auth.getSession(); S.session = data.session;
-  if (S.session) { await loadProfile(); if (S.profile && S.profile.role !== 'pending') { await loadCore(); loadRecordings().catch(() => {}); } }
+  let failed = false;
+  try {
+    const { data } = await sb.auth.getSession(); S.session = data.session;
+    if (S.session) { await loadProfile(); if (S.profile && S.profile.role !== 'pending') { try { localStorage.setItem(KNOWN_KEY, '1'); } catch (_) {} await loadCore(); loadRecordings().catch(() => {}); } }
+  } catch (e) { console.error(e); failed = true; }
   const sp = $('#splash'); if (sp) { sp.classList.add('out'); setTimeout(() => sp.remove(), 600); }
+  if (failed) { current = null; nav.hidden = true; view.innerHTML = `${authHero()}<div class="card"><p>לא הצלחנו לטעון. בדקו את החיבור ונסו שוב.</p><button class="btn" id="bt-again">לנסות שוב</button></div>`; $('#bt-again').onclick = e => { e.target.disabled = true; boot(); }; return; }
   route(); maybeInstallHint(); flushPending();
 }
 sb.auth.onAuthStateChange((ev, session) => {
+  if (ev === 'SIGNED_OUT' && S.session) signedOut();
   if (ev === 'PASSWORD_RECOVERY') {
     S.session = session;
     openSheet(`<h2>סיסמה חדשה</h2><input type="password" id="np" dir="ltr" autocomplete="new-password"><button class="btn block" id="nps">שמירה</button>`, () => $('#nps').onclick = async () => {
@@ -1519,8 +1667,13 @@ sb.auth.onAuthStateChange((ev, session) => {
 document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible' || !S.session || !S.profile || S.profile.role === 'pending' || current !== 'home') return; syncChallenge(); if (S.goal) VIEWS.home(); else route(); });
 if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 const netBanner = () => { const o = $('#offline'); if (o) o.hidden = navigator.onLine; };
-window.addEventListener('online', () => { netBanner(); flushPending(); if (S.session && current) route(); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && !sheet.hidden) closeSheet(); });
+window.addEventListener('online', async () => {
+  netBanner(); await flushPending(); if (!S.session) return;
+  if (!current) { if ($('#bt-again')) boot(); return; }
+  if (sheet.hidden && ['home', 'journey'].includes(current)) VIEWS[current]().catch(() => {}); // never redraw a screen someone may be typing in
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !sheet.hidden) dismissSheet(); });
 window.addEventListener('offline', netBanner); netBanner();
+if (inSheet()) history.replaceState({ d: Math.max(0, depth() - 1) }, ''); // reloaded while a sheet was open
 boot();
 })();

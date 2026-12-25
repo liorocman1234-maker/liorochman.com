@@ -150,8 +150,8 @@ details.faq p{margin-top:8px;color:var(--ink-2);white-space:pre-wrap}
 
 /* sheet + overlay */
 #sheet{position:fixed;inset:0;z-index:40;background:rgba(5,10,7,.7);display:flex;align-items:flex-end;justify-content:center}
-#sheet .panel{background:var(--surface);border:1px solid var(--line);border-bottom:0;border-radius:24px 24px 0 0;width:100%;max-width:480px;max-height:92vh;overflow:auto;padding:20px max(16px,env(safe-area-inset-right,0px)) calc(24px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:14px}
-.grab{width:40px;height:4px;border-radius:4px;background:var(--line);margin:-6px auto 4px}
+#sheet .panel{background:var(--surface);border:1px solid var(--line);border-bottom:0;border-radius:24px 24px 0 0;width:100%;max-width:480px;max-height:92vh;max-height:92dvh;overflow:auto;overscroll-behavior:contain;padding:20px max(16px,env(safe-area-inset-right,0px)) calc(24px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:14px}
+.grab{flex:none;width:44px;height:5px;border-radius:5px;background:#4A6A56;margin:-8px auto 4px}
 
 .breath{position:fixed;inset:0;z-index:45;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;padding:24px;text-align:center}
 .breath .orb{width:180px;height:180px;border-radius:50%;background:radial-gradient(circle at 40% 35%,var(--gold-soft),var(--gold) 55%,#8A5A22);box-shadow:0 0 80px rgba(230,192,104,.5);transition:transform 4s ease-in-out}
@@ -213,3 +213,13 @@ article[data-reading] h3{overflow-wrap:anywhere}
   .home-hero+#practice{padding:12px;gap:6px}
 }
 .icon-btn:disabled{opacity:.35;cursor:default}
+
+/* v13: who is in the sangha */
+.mem-row{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:10px 14px;background:transparent;border:1px solid var(--line);border-radius:var(--r);cursor:pointer;text-align:right;color:var(--ink)}
+.mem-row .faces{flex:none;padding-inline-start:8px}
+.mem-row .grow{display:flex;flex-direction:column;line-height:1.35}
+.mem-row b{font-weight:600;font-size:15px}
+.mem-go{color:var(--muted);font-size:22px;line-height:1}
+.mem-row:focus-visible{outline:2px solid var(--gold-soft);outline-offset:2px}
+.fold>summary{cursor:pointer;padding:14px 4px;font-weight:600;color:var(--ink-2);min-height:44px}
+.fold[open]>summary{margin-bottom:6px}
