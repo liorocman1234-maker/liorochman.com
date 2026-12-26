@@ -2,6 +2,10 @@
 (function () {
 'use strict';
 const C = window.SANGHA_CONFIG;
+// Supabase adds its own '#...' after our '#reset', so reset links arrive as '#reset#access_token=...'. Drop the first part or the link is not recognised.
+if (location.hash.startsWith('#reset#')) history.replaceState(history.state, '', location.pathname + location.search + location.hash.slice(6));
+let linkExpired = /[#&]error_code=otp_expired/.test(location.hash);
+if (linkExpired) history.replaceState(history.state, '', location.pathname);
 const sb = window.supabase.createClient(C.url, C.key, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'sangha-auth' } });
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
@@ -341,7 +345,7 @@ function renderAuth(mode = knownMember() ? 'login' : 'join') {
   $('#a-forgot').onclick = async () => {
     const email = $('#a-email').value.trim(); if (!email) return err('כתבו קודם את האימייל');
     const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname + '#reset' });
-    err(error ? 'לא הצלחנו לשלוח מייל איפוס. כתבו לליאור בוואטסאפ ונסדר' : 'שלחנו קישור לאיפוס סיסמה למייל');
+    err(error ? (error.status === 429 ? 'כבר ביקשתם קישור עכשיו. בדקו במייל (גם בספאם), או נסו שוב בעוד דקה' : 'לא הצלחנו לשלוח מייל איפוס. כתבו לליאור בוואטסאפ ונסדר') : 'שלחנו קישור לאיפוס סיסמה למייל');
   };
 }
 
@@ -1654,7 +1658,9 @@ async function boot() {
   } catch (e) { console.error(e); failed = true; }
   const sp = $('#splash'); if (sp) { sp.classList.add('out'); setTimeout(() => sp.remove(), 600); }
   if (failed) { current = null; nav.hidden = true; view.innerHTML = `${authHero()}<div class="card"><p>לא הצלחנו לטעון. בדקו את החיבור ונסו שוב.</p><button class="btn" id="bt-again">לנסות שוב</button></div>`; $('#bt-again').onclick = e => { e.target.disabled = true; boot(); }; return; }
-  route(); maybeInstallHint(); flushPending();
+  if (linkExpired && !S.session) renderAuth('login'); else route();
+  maybeInstallHint(); flushPending();
+  if (linkExpired) { linkExpired = false; const m = 'הקישור כבר לא בתוקף. לחצו "שכחתי סיסמה" ופתחו את המייל האחרון שהגיע', e = $('#a-err'); if (e) { e.textContent = m; e.hidden = false; } else toast('הקישור כבר לא בתוקף'); }
 }
 sb.auth.onAuthStateChange((ev, session) => {
   if (ev === 'SIGNED_OUT' && S.session) signedOut();

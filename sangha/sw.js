@@ -1,6 +1,6 @@
 ﻿// App-shell cache: the app opens offline; data needs a connection.
-const CACHE = 'sangha-v13';
-const SHELL = ['./', './index.html', './styles.css?v=13', './app.js?v=13', './config.js?v=13',
+const CACHE = 'sangha-v14';
+const SHELL = ['./', './index.html', './styles.css?v=14', './app.js?v=14', './config.js?v=14',
   './manifest.webmanifest', './icons/icon-192.png', './icons/apple-touch-icon.png', './icons/hero-v3.jpg'];
 
 self.addEventListener('install', e => {
