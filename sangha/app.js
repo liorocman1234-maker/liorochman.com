@@ -1642,7 +1642,7 @@ function maybeInstallHint() {
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent), standalone = window.navigator.standalone || matchMedia('(display-mode: standalone)').matches;
   let seen = false; try { seen = localStorage.getItem('sangha-install-seen') === '1'; } catch (_) {}
   if (!ios || standalone || seen) return;
-  setTimeout(() => openSheet(`<h2>שימו את הסנגהה על מסך הבית</h2>
+  setTimeout(() => sheet.hidden && openSheet(`<h2>שימו את הסנגהה על מסך הבית</h2>
     <ol style="margin:0;padding-inline-start:20px;line-height:2">
       <li>לוחצים על כפתור השיתוף <b>⎋</b> בתחתית ספארי</li><li>גוללים ובוחרים <b>"הוסף למסך הבית"</b></li><li>לוחצים <b>"הוסף"</b></li></ol>
     <p class="small">מעכשיו נפתחים מהאייקון, במסך מלא. בפעם הראשונה צריך להתחבר שוב מתוך האייקון.</p>
@@ -1667,7 +1667,7 @@ sb.auth.onAuthStateChange((ev, session) => {
   if (ev === 'PASSWORD_RECOVERY') {
     S.session = session;
     openSheet(`<h2>סיסמה חדשה</h2><input type="password" id="np" dir="ltr" autocomplete="new-password"><button class="btn block" id="nps">שמירה</button>`, () => $('#nps').onclick = async () => {
-      const { error } = await sb.auth.updateUser({ password: $('#np').value }); toast(error ? 'הסיסמה צריכה 6 תווים לפחות' : 'הסיסמה עודכנה'); if (!error) { closeSheet(); boot(); } });
+      const { error } = await sb.auth.updateUser({ password: $('#np').value }); toast(error ? (error.code === 'same_password' ? 'זו הסיסמה הקיימת שלך. בחרו סיסמה אחרת' : 'הסיסמה צריכה 6 תווים לפחות') : 'הסיסמה עודכנה'); if (!error) { closeSheet(); boot(); } });
   }
 });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible' || !S.session || !S.profile || S.profile.role === 'pending' || current !== 'home') return; syncChallenge(); if (S.goal) VIEWS.home(); else route(); });
